@@ -127,8 +127,15 @@
     <string name="home_layout_state">בית: %1$s</string>
     <string name="home_layout_grid">רשת</string>
     <string name="home_layout_spheres">כדורים</string>
+    <string name="wp_row">%1$s: %2$s</string>
+    <string name="wp_style">סגנון</string>
+    <string name="wp_palette">פלטה</string>
+    <string name="wp_shape">צורה</string>
+    <string name="wp_direction">כיוון</string>
+    <string name="wp_animation">אנימציה</string>
+    <string name="wp_speed">מהירות</string>
+    <string name="wp_dim">הכהיה</string>
     <string name="wallpaper_none">ללא</string>
-    <string name="wallpaper_applied">הטפט שונה</string>
     <string name="wallpaper_theme_default">ברירת המחדל של ערכת הנושא</string>
 
     <!-- Race-weekend panel (RaceWeekend). -->

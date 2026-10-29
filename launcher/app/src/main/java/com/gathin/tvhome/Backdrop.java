@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
@@ -50,6 +51,8 @@ public class Backdrop extends View {
         int[] colors = PALETTES[0];
         /** The named palette in use, or -1 for background_colors; lighten() swaps a named one for its light twin. */
         int paletteIndex = 0;
+        /** A colour chosen on the TV (COLOURS), or -1. */
+        int colourIndex = -1;
         String animation = "aurora";
         float speed = 1f;
         int dim;
@@ -134,6 +137,30 @@ public class Backdrop extends View {
         /** The light appearance: a named palette becomes its light twin (Nacre for Night...); own colours are kept. */
         void lighten() {
             if (paletteIndex >= 0) colors = LIGHT_PALETTES[paletteIndex];
+            if (colourIndex >= 0) colors = new int[] {LIGHT_COLOURS[colourIndex], LIGHT_COLOURS[colourIndex]};
+        }
+
+        /** The Wallpaper page's choice (WallpaperActivity): colour, gradient or animation, from its saved indexes. */
+        void choose(String style, SharedPreferences p) {
+            type = style;
+            paletteIndex = pick(p, "bg_palette", PALETTES.length, 0);
+            colors = PALETTES[paletteIndex];
+            if ("color".equals(style)) {
+                colourIndex = pick(p, "bg_colour", COLOURS.length, 0);
+                colors = new int[] {COLOURS[colourIndex], COLOURS[colourIndex]};
+                paletteIndex = -1;
+            }
+            shape = SHAPES[pick(p, "bg_shape", SHAPES.length, 0)];
+            angle = ANGLES[pick(p, "bg_angle", ANGLES.length, 0)];
+            animation = ANIMATIONS[pick(p, "bg_animation", ANIMATIONS.length, 0)];
+            speed = SPEEDS[pick(p, "bg_speed", SPEEDS.length, 1)];
+            dim = pick(p, "bg_dim", 4, 0) * 20;
+            grain = p.getBoolean("bg_grain", true);
+        }
+
+        static int pick(SharedPreferences p, String key, int count, int fallback) {
+            int v = p.getInt(key, fallback);
+            return v >= 0 && v < count ? v : fallback;
         }
 
         private void speed(String value) {
@@ -161,6 +188,15 @@ public class Backdrop extends View {
             {0xFF0D0F12, 0xFF222A33, 0xFF5A6B7D, 0xFF9FB3C8},
             {0xFF1B1433, 0xFF8E7CC3, 0xFFF7B7D2, 0xFFC9A7FF},
     };
+    /** The Wallpaper page's choices, in the order its rows go through them. */
+    static final String[] STYLES = {"photo", "color", "gradient", "animated"};
+    static final String[] SHAPES = {"linear", "radial", "conic"};
+    static final int[] ANGLES = {135, 180, 90, 45};
+    static final String[] ANIMATIONS = {"aurora", "breathe", "plasma", "particles", "dots", "mosaic", "ascii"};
+    static final float[] SPEEDS = {0.5f, 1f, 1.8f};
+    /** Midnight, graphite, plum, forest, ocean, sand; and their light twins. */
+    static final int[] COLOURS = {0xFF0D1020, 0xFF1C1C1F, 0xFF2A1630, 0xFF0F2420, 0xFF0B2236, 0xFF3A3128};
+    static final int[] LIGHT_COLOURS = {0xFFE6E8F2, 0xFFF2F1EE, 0xFFF3E9F2, 0xFFE8F2EC, 0xFFE3EEF8, 0xFFF4ECE1};
     /** The palettes' light twins, in the same order: nacre, glacier, blush, dew, sand, mist, lavender. */
     static final int[][] LIGHT_PALETTES = {
             {0xFFF7F4FF, 0xFFD9C8FF, 0xFFFFC9D6, 0xFFFFE3CC},

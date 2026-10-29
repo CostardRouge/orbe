@@ -63,8 +63,57 @@
     <string name="home_layout_state">Home: %1$s</string>
     <string name="home_layout_grid">Grid</string>
     <string name="home_layout_spheres">Spheres</string>
+    <string name="wp_row">%1$s: %2$s</string>
+    <string name="wp_style">Style</string>
+    <string name="wp_palette">Palette</string>
+    <string name="wp_shape">Shape</string>
+    <string name="wp_direction">Direction</string>
+    <string name="wp_animation">Animation</string>
+    <string name="wp_speed">Speed</string>
+    <string name="wp_dim">Darken</string>
+    <string-array name="wp_styles">
+        <item>Photo</item>
+        <item>Colour</item>
+        <item>Gradient</item>
+        <item>Animated</item>
+    </string-array>
+    <string-array name="wp_palettes">
+        <item>Night</item>
+        <item>Lagoon</item>
+        <item>Peach</item>
+        <item>Mint</item>
+        <item>Ember</item>
+        <item>Slate</item>
+        <item>Lilac</item>
+    </string-array>
+    <string-array name="wp_shapes">
+        <item>Linear</item>
+        <item>Radial</item>
+        <item>Conic</item>
+    </string-array>
+    <string-array name="wp_animations">
+        <item>Aurora</item>
+        <item>Breathe</item>
+        <item>Plasma</item>
+        <item>Particles</item>
+        <item>Dots</item>
+        <item>Mosaic</item>
+        <item>ASCII</item>
+    </string-array>
+    <string-array name="wp_speeds">
+        <item>Slow</item>
+        <item>Normal</item>
+        <item>Fast</item>
+    </string-array>
+    <string-array name="wp_colours">
+        <item>Midnight</item>
+        <item>Graphite</item>
+        <item>Plum</item>
+        <item>Forest</item>
+        <item>Ocean</item>
+        <item>Sand</item>
+    </string-array>
     <string name="wallpaper_none">None</string>
-    <string name="wallpaper_applied">Wallpaper changed</string>
     <string name="wallpaper_theme_default">Theme default</string>
     <string name="animations_state">Animations: %1$s</string>
     <string name="advanced_effects">Advanced effects</string>

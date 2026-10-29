@@ -92,7 +92,6 @@
     <string name="wallpaper_label">Fondo</string>
     <string name="wallpaper_state">Fondo: %1$s</string>
     <string name="wallpaper_none">Ninguno</string>
-    <string name="wallpaper_applied">Fondo cambiado</string>
     <string name="wallpaper_theme_default">Predeterminado del tema</string>
     <string name="quick_picture">Imagen</string>
     <string name="quick_network">Red</string>

@@ -73,7 +73,6 @@
     <string name="wallpaper_label">Fons de pantalla</string>
     <string name="wallpaper_state">Fons de pantalla: %1$s</string>
     <string name="wallpaper_none">Cap</string>
-    <string name="wallpaper_applied">Fons de pantalla canviat</string>
     <string name="wallpaper_theme_default">El del tema</string>
     <string name="quick_picture">Pantalla</string>
     <string name="quick_network">Xarxa</string>

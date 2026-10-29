@@ -132,7 +132,7 @@ public final class LauncherSettingsActivity extends Activity {
         });
         if (config.light) lighten(findViewById(android.R.id.content));
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
-        wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+        wallpaperChoice.setOnClickListener(v -> startActivity(new Intent(this, WallpaperActivity.class)));
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -192,41 +192,6 @@ public final class LauncherSettingsActivity extends Activity {
         for (int i = views.length - 1; i >= 0; i--) row.addView(views[i]);
     }
 
-    private void showWallpaperPicker() {
-        File dir = Config.dir(this);
-        List<File> images = new java.util.ArrayList<>(WallpaperRotation.images(
-                dir == null ? null : new File(dir, "wallpapers")));
-        // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
-        File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
-        if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
-        for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
-        labels[images.size()] = getString(R.string.wallpaper_none);
-        String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        int checked = "none".equals(current) ? images.size()
-                : indexOf(images, current);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.wallpaper_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (which == images.size()) {
-                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
-                    } else {
-                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
-                                images.get(which).getName()).apply();
-                    }
-                    changed();
-                    Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
-                    refresh();
-                })
-                .setNeutralButton(R.string.wallpaper_theme_default, (dialog, which) -> {
-                    choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
-                    changed();
-                    refresh();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
     private void showOpenOnStartPicker() {
@@ -276,13 +241,6 @@ public final class LauncherSettingsActivity extends Activity {
         }
     }
 
-    private static int indexOf(List<File> images, String name) {
-        if (name == null) return -1;
-        for (int i = 0; i < images.size(); i++) {
-            if (images.get(i).getName().equals(name)) return i;
-        }
-        return -1;
-    }
 
     /**
      * A choice was saved. Home rebuilds when it next resumes because the change count moved, whether these
@@ -298,13 +256,13 @@ public final class LauncherSettingsActivity extends Activity {
      * The light appearance for this screen: a pale page, white rows, and the focused row dark with white text, as
      * Apple TV's settings do; the grey hints darken to stay readable. Takes effect the next time the screen opens.
      */
-    private void lighten(View view) {
+    static void lighten(View view) {
         if (view instanceof android.widget.ScrollView) view.setBackgroundColor(0xFFF2F2F7);
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             if (text.getBackground() instanceof android.graphics.drawable.StateListDrawable) {
-                float r = 14 * getResources().getDisplayMetrics().density;
-                int stroke = Math.round(getResources().getDisplayMetrics().density);
+                float r = 14 * view.getResources().getDisplayMetrics().density;
+                int stroke = Math.round(view.getResources().getDisplayMetrics().density);
                 android.graphics.drawable.StateListDrawable rows = new android.graphics.drawable.StateListDrawable();
                 rows.addState(new int[] {android.R.attr.state_focused}, shape(0xFF1D1D1F, 0, 0, r));
                 rows.addState(new int[] {android.R.attr.state_selected}, shape(0x1F0A84FF, 0xFF0A84FF, stroke, r));
@@ -361,8 +319,11 @@ public final class LauncherSettingsActivity extends Activity {
         homeLayoutChoice.setText(getString(R.string.home_layout_state, getString("spheres".equals(homeLayout)
                 ? R.string.home_layout_spheres : R.string.home_layout_grid)));
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        wallpaperChoice.setText(getString(R.string.wallpaper_state,
-                "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
+        String style = choices.getString(Config.BG_STYLE_KEY, "photo");
+        int styleIndex = java.util.Arrays.asList(Backdrop.STYLES).indexOf(style);
+        wallpaperChoice.setText(getString(R.string.wallpaper_state, styleIndex > 0
+                ? getResources().getStringArray(R.array.wp_styles)[styleIndex]
+                : "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));

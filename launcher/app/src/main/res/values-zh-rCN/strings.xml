@@ -13,7 +13,6 @@
     <string name="wallpaper_label">壁纸</string>
     <string name="wallpaper_state">壁纸：%1$s</string>
     <string name="wallpaper_none">无</string>
-    <string name="wallpaper_applied">壁纸已更改</string>
     <string name="wallpaper_theme_default">主题默认</string>
     <string name="animations_state">动态效果：%1$s</string>
     <string name="advanced_effects">高级动态效果</string>

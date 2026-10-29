@@ -64,6 +64,56 @@
     <string name="home_layout_state">Accueil : %1$s</string>
     <string name="home_layout_grid">Grille</string>
     <string name="home_layout_spheres">Sphères</string>
+    <string name="wp_row">%1$s : %2$s</string>
+    <string name="wp_style">Style</string>
+    <string name="wp_palette">Palette</string>
+    <string name="wp_shape">Forme</string>
+    <string name="wp_direction">Direction</string>
+    <string name="wp_animation">Animation</string>
+    <string name="wp_speed">Vitesse</string>
+    <string name="wp_dim">Assombrir</string>
+    <string-array name="wp_styles">
+        <item>Photo</item>
+        <item>Couleur</item>
+        <item>Dégradé</item>
+        <item>Animé</item>
+    </string-array>
+    <string-array name="wp_palettes">
+        <item>Nuit</item>
+        <item>Lagon</item>
+        <item>Pêche</item>
+        <item>Menthe</item>
+        <item>Braise</item>
+        <item>Ardoise</item>
+        <item>Lilas</item>
+    </string-array>
+    <string-array name="wp_shapes">
+        <item>Linéaire</item>
+        <item>Radial</item>
+        <item>Conique</item>
+    </string-array>
+    <string-array name="wp_animations">
+        <item>Aurore</item>
+        <item>Respiration</item>
+        <item>Plasma</item>
+        <item>Particules</item>
+        <item>Points</item>
+        <item>Mosaïque</item>
+        <item>ASCII</item>
+    </string-array>
+    <string-array name="wp_speeds">
+        <item>Lente</item>
+        <item>Normale</item>
+        <item>Rapide</item>
+    </string-array>
+    <string-array name="wp_colours">
+        <item>Minuit</item>
+        <item>Graphite</item>
+        <item>Prune</item>
+        <item>Forêt</item>
+        <item>Océan</item>
+        <item>Sable</item>
+    </string-array>
     <string name="advanced_effects">Effets avancés</string>
     <string name="advanced_effects_state">Effets avancés : %1$s</string>
     <string name="open_on_start_label">Ouvrir au démarrage</string>

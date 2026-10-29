@@ -351,10 +351,10 @@ final class SphereGrid extends View {
             return new Bitmap[] {disc, fg};
         }
         Drawable art = icon != null ? icon : e.banner;
-        int color = art == null ? 0xFF3A3A42 : mainColour(art);
-        Bitmap disc = plainDisc(darkIcons ? 0xFF2A2A2E : color);
+        int color = art == null ? 0xFF3A3A42 : mainColour(art, icon != null);
+        Bitmap disc = plainDisc(darkIcons ? 0xFF2A2A2E : color | 0xFF000000);
         if (art == null) return new Bitmap[] {disc, null};
-        if (icon != null && squareIcon(icon)) {
+        if (icon != null && (color & 0xFF000000) == 0) {
             // A square icon painted edge to edge: it fills the sphere, cut round, instead of floating as a tile.
             return new Bitmap[] {masked(icon, -d / 20, d * 11 / 10), null};
         }
@@ -410,21 +410,12 @@ final class SphereGrid extends View {
         return Color.rgb(r + (255 - r) / 5, g + (255 - g) / 5, b + (255 - b) / 5);
     }
 
-    /** True when the icon's four corners are opaque: a square painted to its edges. */
-    private static boolean squareIcon(Drawable icon) {
-        Bitmap small = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
-        Rect keep = new Rect(icon.getBounds());
-        icon.setBounds(0, 0, 16, 16);
-        icon.draw(new Canvas(small));
-        icon.setBounds(keep);
-        boolean square = Color.alpha(small.getPixel(1, 1)) > 200 && Color.alpha(small.getPixel(14, 1)) > 200
-                && Color.alpha(small.getPixel(1, 14)) > 200 && Color.alpha(small.getPixel(14, 14)) > 200;
-        small.recycle();
-        return square;
-    }
 
-    /** The art's average colour, from an 8 by 8 copy, ignoring transparent pixels. */
-    private static int mainColour(Drawable art) {
+    /**
+     * The art's average colour, from an 8 by 8 copy, ignoring transparent pixels. With corners, an icon whose four
+     * corners are opaque (a square painted to its edges) comes back with its alpha cleared, to say so.
+     */
+    private static int mainColour(Drawable art, boolean corners) {
         Bitmap small = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
         Rect keep = new Rect(art.getBounds());
         art.setBounds(0, 0, 8, 8);
@@ -441,8 +432,11 @@ final class SphereGrid extends View {
                 n++;
             }
         }
+        boolean square = corners && Color.alpha(small.getPixel(0, 0)) > 200 && Color.alpha(small.getPixel(7, 0)) > 200
+                && Color.alpha(small.getPixel(0, 7)) > 200 && Color.alpha(small.getPixel(7, 7)) > 200;
         small.recycle();
-        return n == 0 ? 0xFF3A3A42 : Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
+        int c = n == 0 ? 0xFF3A3A42 : Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
+        return square ? c & 0x00FFFFFF : c;
     }
 
     // ---- the sidebar ---------------------------------------------------------------------------

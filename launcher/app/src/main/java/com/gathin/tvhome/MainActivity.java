@@ -3582,7 +3582,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             showInputs();
             inputsSideAnchor = null;
         } else {
-            startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+            startActivity(new Intent(this, WallpaperActivity.class));
         }
     }
 

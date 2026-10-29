@@ -39,7 +39,6 @@
     <string name="wallpaper_label">Bakgrundsbild</string>
     <string name="wallpaper_state">Bakgrundsbild: %1$s</string>
     <string name="wallpaper_none">Ingen</string>
-    <string name="wallpaper_applied">Bakgrundsbilden har ändrats</string>
     <string name="wallpaper_theme_default">Temats standard</string>
     <string name="animations_state">Animationer: %1$s</string>
     <string name="advanced_effects">Avancerade effekter</string>

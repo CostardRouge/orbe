@@ -46,6 +46,8 @@ final class Config {
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
     static final String HOME_LAYOUT_KEY = "home_layout";
+    /** The Wallpaper page's style (WallpaperActivity): photo, color, gradient or animated; unset, the theme decides. */
+    static final String BG_STYLE_KEY = "bg_style";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -702,6 +704,16 @@ final class Config {
             wallpaper = chosen.isEmpty() ? null : chosen.get(0);
             wallpaperEnabled = !chosen.isEmpty();
         }
+        // One wallpaper at a time: a colour, gradient or animation chosen on the TV replaces the photo.
+        String bgStyle = choices.getString(BG_STYLE_KEY, null);
+        boolean photoStyle = bgStyle == null || "photo".equals(bgStyle);
+        if (!photoStyle) {
+            wallpaper = null;
+            wallpapers.clear();
+            wallpaperEnabled = false;
+        } else if (bgStyle != null) {
+            wallpaperDim = Math.max(wallpaperDim, Backdrop.Spec.pick(choices, "bg_dim", 4, 0) * 20);
+        }
         // In the light appearance a picture made for the dark one gets a light veil, so the dark text stays readable.
         if (light && !ownVariant && wallpaperEnabled) wallpaperDim = Math.max(wallpaperDim, 25);
         // A festive skin comes only from a theme; config.xml has no festival.
@@ -710,6 +722,8 @@ final class Config {
 
         Backdrop.Spec backdrop = Backdrop.Spec.fromResources(res)
                 .overlay(json == null ? null : json.optJSONObject("background"));
+        if (!photoStyle) backdrop.choose(bgStyle, choices);
+        else if (bgStyle != null) backdrop.type = "";
         if (light) backdrop.lighten();
         Config config = new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
@@ -789,12 +803,12 @@ final class Config {
             SharedPreferences.Editor editor = choices.edit();
             if (!"absent".equals(token)) editor.remove("columns").remove("animations")
                     .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                    .remove(DOCK_OPACITY_KEY).remove(Appearance.KEY).remove(HOME_LAYOUT_KEY);
+                    .remove(DOCK_OPACITY_KEY).remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
+                    .remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 

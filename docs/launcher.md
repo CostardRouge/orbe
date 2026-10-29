@@ -59,9 +59,10 @@ The launcher's own page has these rows, top to bottom:
   it too, until the next automatic change.
 - **Home**: **Grid** (the tiles and the dock) or **Spheres**: the apps as round spheres in staggered rows, after
   visionOS, with a sidebar of Apps, Sources and Wallpaper at the left edge. Hold OK on a sphere for its menu.
-- **Wallpaper**: one picture from the theme's collection (or its `wallpaper.jpg`), **None**, or **Theme
-  default**. A pick holds that picture and stops the rotation until you choose Theme default, press
-  Follow theme, or push the theme again.
+- **Wallpaper** opens its own page, with a preview of Home's background on the left. One wallpaper at a time:
+  **Photo** (one picture from the theme's collection or its `wallpaper.jpg`, **None**, or **Theme default**),
+  **Colour**, **Gradient** (palette, shape, direction) or **Animated** (animation, palette, speed), each with
+  **Darken**. A pick holds until you choose Theme default, press Follow theme, or push the theme again.
 - **Animations** on or off, and **Advanced effects** (tile lift, icon zoom and smooth ambient-colour
   transitions; they may use more memory) once animations are on.
 - **Open on start**, only with `open_on_start_choice`: Off, or an app that opens instead of Home the first
