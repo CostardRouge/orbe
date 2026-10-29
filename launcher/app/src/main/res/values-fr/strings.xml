@@ -162,8 +162,6 @@
     <string name="cc_picture">Image</string>
     <string name="cc_sound_on">Son actif</string>
     <string name="cc_muted">Muet</string>
-    <string name="cc_dark">Sombre</string>
-    <string name="cc_light">Clair</string>
     <string name="cc_inputs">Sources</string>
     <string name="cc_screensaver">Veille</string>
     <string name="cc_timer">Minuterie</string>

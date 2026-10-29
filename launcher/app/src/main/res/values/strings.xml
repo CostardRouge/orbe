@@ -224,8 +224,6 @@
     <string name="cc_picture">Picture</string>
     <string name="cc_sound_on">Sound on</string>
     <string name="cc_muted">Muted</string>
-    <string name="cc_dark">Dark</string>
-    <string name="cc_light">Light</string>
     <string name="cc_inputs">Inputs</string>
     <string name="cc_screensaver">Screensaver</string>
     <string name="cc_timer">Sleep timer</string>

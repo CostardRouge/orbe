@@ -114,11 +114,10 @@ public final class LauncherSettingsActivity extends Activity {
         appearanceChoice = findViewById(R.id.appearanceChoice);
         configAppearance = config.appearanceMode;
         appearanceChoice.setOnClickListener(v -> {
-            // Dark, light, automatic, and round again; the Control Center's temporary switch ends here.
+            // Dark, light, automatic, and round again.
             String mode = Appearance.chosenMode(this, configAppearance);
             String next = Appearance.DARK.equals(mode) ? Appearance.LIGHT : Appearance.LIGHT.equals(mode) ? Appearance.AUTO : Appearance.DARK;
             choices.edit().putString(Appearance.KEY, next).apply();
-            Appearance.clearForced(this);
             changed();
             refresh();
         });

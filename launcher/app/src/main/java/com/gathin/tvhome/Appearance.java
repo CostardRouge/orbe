@@ -1,7 +1,6 @@
 package com.gathin.tvhome;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +15,7 @@ import java.time.ZoneId;
  * appearance: dark (the default), light or auto, for everything the launcher draws: Home, the Control Center and
  * Launcher settings. Auto is light from sunrise to sunset (the sun at config.xml's latitude and longitude, worked out
  * offline) or between appearance_light_at and appearance_dark_at. Launcher settings' choice wins over config.xml and
- * the theme; the Control Center's switch holds until the next automatic change, the way iOS does it.
+ * the theme; the Control Center's button goes round automatic, light and dark, and writes the same choice.
  *
  * Light is drawn by turning the whites Home's text and icons are drawn in into a dark ink ({@link #ink}), so the
  * layouts keep a single set of colours.
@@ -28,10 +27,6 @@ final class Appearance {
     static final String SCHEDULE = "schedule";
     /** Launcher settings' choice, in Config.SETTINGS_NAME. */
     static final String KEY = "appearance";
-    /** The Control Center's switch: the forced look and until when it holds. */
-    private static final String PREFS = "appearance";
-    private static final String KEY_FORCED = "forced";
-    private static final String KEY_UNTIL = "until";
     /** Text and icons in the light appearance. */
     static final int INK = 0xFF111114;
 
@@ -51,11 +46,9 @@ final class Appearance {
         return lightFrom < darkFrom ? minute >= lightFrom && minute < darkFrom : minute >= lightFrom || minute < darkFrom;
     }
 
-    /** Minutes from this minute to the next automatic change, 1 to 1440. */
-    static int minutesToNextChange(int lightFrom, int darkFrom, int minute) {
-        int toLight = Math.floorMod(lightFrom - minute, 1440);
-        int toDark = Math.floorMod(darkFrom - minute, 1440);
-        return Math.min(toLight == 0 ? 1440 : toLight, toDark == 0 ? 1440 : toDark);
+    /** The Control Center's button: automatic, then light, then dark, and round again. */
+    static String next(String mode) {
+        return AUTO.equals(mode) ? LIGHT : LIGHT.equals(mode) ? DARK : AUTO;
     }
 
     /** "07:30" as minutes of the day, or the fallback when it is not a time. */
@@ -86,9 +79,6 @@ final class Appearance {
     }
 
     static boolean light(Context context, String configMode, String auto, String lightAt, String darkAt) {
-        SharedPreferences forced = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String look = forced.getString(KEY_FORCED, null);
-        if (look != null && System.currentTimeMillis() < forced.getLong(KEY_UNTIL, 0)) return LIGHT.equals(look);
         String mode = chosenMode(context, configMode);
         if (!AUTO.equals(mode)) return LIGHT.equals(mode);
         int[] w = window(context, auto, lightAt, darkAt);
@@ -96,31 +86,6 @@ final class Appearance {
         return lightAt(mode, w[0], w[1], now.getHour() * 60 + now.getMinute());
     }
 
-    /**
-     * The Control Center's switch from the current look to the other. In auto it holds until the next automatic
-     * change; otherwise it becomes Launcher settings' choice.
-     */
-    static void toggle(Context context, Config config, boolean nowLight) {
-        String mode = chosenMode(context, config.appearanceMode);
-        SharedPreferences forced = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (AUTO.equals(mode)) {
-            int[] w = window(context, config.appearanceAuto, config.appearanceLightAt, config.appearanceDarkAt);
-            LocalTime now = LocalTime.now();
-            int minute = now.getHour() * 60 + now.getMinute();
-            long until = System.currentTimeMillis() + minutesToNextChange(w[0], w[1], minute) * 60_000L
-                    - now.getSecond() * 1000L;
-            forced.edit().putString(KEY_FORCED, nowLight ? DARK : LIGHT).putLong(KEY_UNTIL, until).apply();
-        } else {
-            forced.edit().clear().apply();
-            context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE).edit()
-                    .putString(KEY, nowLight ? DARK : LIGHT).apply();
-        }
-    }
-
-    /** A choice made in Launcher settings ends the Control Center's temporary switch. */
-    static void clearForced(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
-    }
 
     /** White (whatever its alpha) becomes the ink, with the same alpha; every other colour is kept. */
     static int inkFor(int color) {

@@ -42,11 +42,10 @@ public class AppearanceTest {
     }
 
     @Test
-    public void theNextChangeIsTheNearerOfTheTwo() {
-        assertEquals(SET - 13 * 60, Appearance.minutesToNextChange(RISE, SET, 13 * 60));
-        assertEquals(1440 - (21 * 60 + 42) + RISE, Appearance.minutesToNextChange(RISE, SET, 21 * 60 + 42));
-        // Exactly at a change, the next one is the other, not now.
-        assertEquals(SET - RISE, Appearance.minutesToNextChange(RISE, SET, RISE));
+    public void theControlCenterButtonGoesRoundTheThreeModes() {
+        assertEquals(Appearance.LIGHT, Appearance.next(Appearance.AUTO));
+        assertEquals(Appearance.DARK, Appearance.next(Appearance.LIGHT));
+        assertEquals(Appearance.AUTO, Appearance.next(Appearance.DARK));
     }
 
     @Test

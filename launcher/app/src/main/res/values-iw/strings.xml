@@ -176,8 +176,6 @@
     <string name="cc_picture">תמונה</string>
     <string name="cc_sound_on">צליל פעיל</string>
     <string name="cc_muted">מושתק</string>
-    <string name="cc_dark">כהה</string>
-    <string name="cc_light">בהיר</string>
     <string name="cc_inputs">מקורות</string>
     <string name="cc_screensaver">שומר מסך</string>
     <string name="cc_timer">טיימר שינה</string>

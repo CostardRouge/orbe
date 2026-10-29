@@ -53,6 +53,8 @@ final class SphereGrid extends View {
     private static final int[][] ROWS = {{5, 4, 5}, {6, 5, 6}, {7, 6, 7, 6}};
     private static final int[] DIAMETER = {87, 75, 63};
     private static final int[] GAP = {47, 38, 30};
+    /** Room for the page dots at the bottom; the spheres and the sidebar centre on what is left above. */
+    private static final int DOTS = 28;
 
     private final float density;
     private final int[] rows;
@@ -145,12 +147,12 @@ final class SphereGrid extends View {
     private float centerX(int row, int col) {
         // The rows keep their full width even when short, so the stagger stays half a sphere.
         float w = rows[row] * d + (rows[row] - 1) * gap;
-        return (getWidth() + px(28)) / 2f - w / 2f + col * (d + gap) + d / 2f;
+        return getWidth() / 2f - w / 2f + col * (d + gap) + d / 2f;
     }
 
     private float centerY(int row) {
         float block = rows.length * (d + labelRoom) + (rows.length - 1) * rowGap;
-        float top = (getHeight() - px(24) - block) / 2f;
+        float top = (getHeight() - DOTS * density - block) / 2f;
         return top + row * (d + labelRoom + rowGap) + d / 2f;
     }
 
@@ -474,7 +476,8 @@ final class SphereGrid extends View {
         FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
         barLp.setMarginStart(Math.round(16 * dp));
-        barLp.bottomMargin = Math.round(topDp * dp / 2);
+        // Level with the middle of the spheres, which centre above the page dots.
+        barLp.bottomMargin = Math.round(DOTS * dp);
         home.addView(bar, barLp);
 
         String[] icons = {CcIcon.LAUNCHER, CcIcon.INPUT, CcIcon.PICTURE};

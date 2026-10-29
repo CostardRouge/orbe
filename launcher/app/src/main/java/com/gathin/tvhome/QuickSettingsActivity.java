@@ -64,7 +64,7 @@ import java.util.ArrayList;
  * most relevant stream through the media sessions), which is the one the TV's speakers and an HDMI-CEC sound bar follow. Everything Android keeps for itself (Wi-Fi,
  * Bluetooth, the picture) opens its own settings screen; AirPlay, the sleep timer and Home Assistant open their
  * add-on, and carry an "install" badge while it is missing. Dark or light follows the launcher's appearance; its
- * button switches the whole launcher (Appearance.toggle), until the next automatic change when that is on.
+ * button goes round automatic, light and dark for the whole launcher, and says which in a toast.
  */
 public final class QuickSettingsActivity extends Activity {
     private static final String PKG_AIRPLAY = "io.github.maxhayim.airplaystatus";
@@ -374,12 +374,21 @@ public final class QuickSettingsActivity extends Activity {
         return round(icon, description, false, missing, tag, v -> openAddon(pkg, addon));
     }
 
+    /** Automatic, light or dark for the whole launcher; Home rebuilds behind the panel, and a toast names the mode. */
     private View mode() {
-        return round(CcIcon.CONTRAST, getString(light ? R.string.cc_light : R.string.cc_dark), light, false, "mode", v -> {
-            Appearance.toggle(this, config, light);
-            light = !light;
+        String mode = Appearance.chosenMode(this, config.appearanceMode);
+        return round(CcIcon.CONTRAST, getString(R.string.appearance_state, modeName(mode)), light, false, "mode", v -> {
+            String next = Appearance.next(Appearance.chosenMode(this, config.appearanceMode));
+            getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).edit().putString(Appearance.KEY, next).apply();
+            light = Appearance.light(this, config);
+            Toast.makeText(this, getString(R.string.appearance_state, modeName(next)), Toast.LENGTH_SHORT).show();
             build("mode");
         });
+    }
+
+    private String modeName(String mode) {
+        return getString(Appearance.AUTO.equals(mode) ? R.string.appearance_auto_label
+                : Appearance.LIGHT.equals(mode) ? R.string.appearance_light : R.string.appearance_dark);
     }
 
     private View mute() {

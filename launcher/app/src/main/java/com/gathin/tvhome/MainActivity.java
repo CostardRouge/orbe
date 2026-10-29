@@ -303,6 +303,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private Config looks;
     /** home_layout spheres: the apps as spheres (the grid stays, hidden, as their list); null for the grid. */
     private SphereGrid spheres;
+    /** Launcher settings' or the Control Center's appearance choice, followed while Home is behind them. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener appearanceWatch = (prefs, key) -> {
+        if (Appearance.KEY.equals(key) && looks != null && Appearance.light(this, looks) != light) recreate();
+    };
     private boolean spheresFocused;
     /** The sidebar's Sources item, when it asked for the Inputs panel: the panel opens beside it. */
     private View inputsSideAnchor;
@@ -449,6 +453,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         settingsRevision = settingsRevision();
         light = cfg.light;
         looks = cfg;
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(appearanceWatch);
         applyViewInputsHandler(cfg.handleViewInputs);
         settingsKeycodes = cfg.settingsKeycodes;
         settingsKeyPanel = cfg.settingsKeyPanel;
@@ -842,6 +847,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         iconOnlyButtons = cfg.iconOnlyButtons;
+        if ("spheres".equals(cfg.homeLayout)) {
+            // The sidebar has Sources; the top right keeps Wi-Fi and Settings, as round glass buttons.
+            showInputsPill = false;
+            btnInputs.setVisibility(View.GONE);
+            btnReorder.setVisibility(View.GONE);
+            btnLibraryTop.setVisibility(View.GONE);
+            iconOnlyButtons = true;
+        }
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
         if (cfg.wifiStatusColor) {
@@ -1342,6 +1355,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceWatch);
         if (gameDay != null) gameDay.shutdown();
         unregisterReceiver(packageReceiver);
         wallpaperPlayer.close();
@@ -2565,6 +2579,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     }
 
     private void focusTile(int position) {
+        if (spheres != null) {
+            spheres.requestFocus();
+            return;
+        }
         libraryFocusPending = false;
         cancelPendingFocusScroll();
         if (adapter.appCount() == 0) {
