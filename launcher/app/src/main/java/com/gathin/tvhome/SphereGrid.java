@@ -483,7 +483,7 @@ final class SphereGrid extends View {
         barLp.bottomMargin = Math.round(topDp * dp / 2);
         home.addView(bar, barLp);
 
-        int[] icons = {R.drawable.ic_cc_launcher, R.drawable.ic_cc_input, R.drawable.ic_cc_picture};
+        String[] icons = {CcIcon.LAUNCHER, CcIcon.INPUT, CcIcon.PICTURE};
         int[] names = {R.string.sidebar_apps, R.string.cc_inputs, R.string.sidebar_wallpapers};
         TextView[] items = new TextView[3];
         View.OnFocusChangeListener open = (v, has) -> {
@@ -506,7 +506,7 @@ final class SphereGrid extends View {
             ColorStateList ink = new ColorStateList(new int[][] {{android.R.attr.state_focused}, {}},
                     light ? new int[] {Color.WHITE, 0xC7000000} : new int[] {0xFF111114, 0xD1FFFFFF});
             t.setTextColor(ink);
-            Drawable glyph = ctx.getDrawable(icons[i]).mutate();
+            Drawable glyph = CcIcon.of(icons[i]);
             glyph.setBounds(0, 0, Math.round(22 * dp), Math.round(22 * dp));
             t.setCompoundDrawablesRelative(glyph, null, null, null);
             t.setCompoundDrawableTintList(ink);

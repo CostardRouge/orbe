@@ -317,7 +317,7 @@ public final class QuickSettingsActivity extends Activity {
             place(grid, picture(), 5, 1, 1, 1);
             place(grid, tvSettings(), 5, 2, 1, 1);
             // Through Home, so it rebuilds with the new choices when Launcher settings closes.
-            place(grid, round(R.drawable.ic_cc_launcher, getString(R.string.launcher_settings), false, false, "launcher",
+            place(grid, round(CcIcon.LAUNCHER, getString(R.string.launcher_settings), false, false, "launcher",
                     v -> openAndClose(new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS))),
                     5, 3, 1, 1);
         }
@@ -334,16 +334,16 @@ public final class QuickSettingsActivity extends Activity {
         int net = net();
         String status = getString(net == 2 ? R.string.cc_ethernet : net == 1 ? R.string.cc_connected : R.string.cc_offline);
         View.OnClickListener open = v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
-        return pill ? capsule(R.drawable.ic_cc_wifi, getString(R.string.cc_wifi), status, net > 0, false, "wifi", open)
-                : round(R.drawable.ic_cc_wifi, getString(R.string.cc_wifi) + " · " + status, net > 0, false, "wifi", open);
+        return pill ? capsule(CcIcon.WIFI, getString(R.string.cc_wifi), status, net > 0, false, "wifi", open)
+                : round(CcIcon.WIFI, getString(R.string.cc_wifi) + " · " + status, net > 0, false, "wifi", open);
     }
 
     private View bt(boolean pill) {
         boolean on = bluetoothOn();
         String status = getString(on ? R.string.cc_on : R.string.cc_off);
         View.OnClickListener open = v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_BLUETOOTH_SETTINGS));
-        return pill ? capsule(R.drawable.ic_cc_bluetooth, getString(R.string.cc_bluetooth), status, on, false, "bt", open)
-                : round(R.drawable.ic_cc_bluetooth, getString(R.string.cc_bluetooth) + " · " + status, on, false, "bt", open);
+        return pill ? capsule(CcIcon.BLUETOOTH, getString(R.string.cc_bluetooth), status, on, false, "bt", open)
+                : round(CcIcon.BLUETOOTH, getString(R.string.cc_bluetooth) + " · " + status, on, false, "bt", open);
     }
 
     /** AirPlay Status shows nothing the panel can read, so the bubble only says whether the add-on is there. */
@@ -351,31 +351,31 @@ public final class QuickSettingsActivity extends Activity {
         boolean missing = !installed(PKG_AIRPLAY);
         String status = getString(missing ? R.string.cc_addon_install : R.string.cc_open);
         View.OnClickListener open = v -> openAddon(PKG_AIRPLAY, "AirPlay Status");
-        return pill ? capsule(R.drawable.ic_cc_airplay, getString(R.string.cc_airplay), status, false, missing, "airplay", open)
-                : round(R.drawable.ic_cc_airplay, getString(R.string.cc_airplay) + " · " + status, false, missing, "airplay", open);
+        return pill ? capsule(CcIcon.AIRPLAY, getString(R.string.cc_airplay), status, false, missing, "airplay", open)
+                : round(CcIcon.AIRPLAY, getString(R.string.cc_airplay) + " · " + status, false, missing, "airplay", open);
     }
 
     private View cast() {
-        return round(R.drawable.ic_cc_cast, getString(R.string.cc_cast), false, false, "cast",
+        return round(CcIcon.CAST, getString(R.string.cc_cast), false, false, "cast",
                 v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_CAST_SETTINGS)));
     }
 
     private View timer() {
-        return addonRound(R.drawable.ic_cc_timer, R.string.cc_timer, "timer", PKG_TIMER, "Sleep Timer");
+        return addonRound(CcIcon.TIMER, R.string.cc_timer, "timer", PKG_TIMER, "Sleep Timer");
     }
 
     private View home() {
-        return addonRound(R.drawable.ic_cc_home, R.string.cc_home, "home", PKG_HOME, "Smart Home");
+        return addonRound(CcIcon.HOME, R.string.cc_home, "home", PKG_HOME, "Smart Home");
     }
 
-    private View addonRound(int icon, int name, String tag, String pkg, String addon) {
+    private View addonRound(String icon, int name, String tag, String pkg, String addon) {
         boolean missing = !installed(pkg);
         String description = missing ? getString(name) + " · " + getString(R.string.cc_addon_install) : getString(name);
         return round(icon, description, false, missing, tag, v -> openAddon(pkg, addon));
     }
 
     private View mode() {
-        return round(R.drawable.ic_cc_contrast, getString(light ? R.string.cc_light : R.string.cc_dark), light, false, "mode", v -> {
+        return round(CcIcon.CONTRAST, getString(light ? R.string.cc_light : R.string.cc_dark), light, false, "mode", v -> {
             Appearance.toggle(this, config, light);
             light = !light;
             build("mode");
@@ -384,33 +384,33 @@ public final class QuickSettingsActivity extends Activity {
 
     private View mute() {
         boolean muted = muted();
-        return round(R.drawable.ic_cc_mute, getString(muted ? R.string.cc_muted : R.string.cc_sound_on), muted, false, "mute",
+        return round(CcIcon.MUTE, getString(muted ? R.string.cc_muted : R.string.cc_sound_on), muted, false, "mute",
                 v -> adjust(AudioManager.ADJUST_TOGGLE_MUTE));
     }
 
     private View sleep(boolean pill) {
         View.OnClickListener open = v -> { RemoteKeys.launch(this, "screensaver"); finish(); };
-        return pill ? capsule(R.drawable.ic_cc_moon, getString(R.string.cc_screensaver), null, false, false, "sleep", open)
-                : round(R.drawable.ic_cc_moon, getString(R.string.cc_screensaver), false, false, "sleep", open);
+        return pill ? capsule(CcIcon.MOON, getString(R.string.cc_screensaver), null, false, false, "sleep", open)
+                : round(CcIcon.MOON, getString(R.string.cc_screensaver), false, false, "sleep", open);
     }
 
     private View inputs() {
-        return round(R.drawable.ic_cc_input, getString(R.string.cc_inputs), false, false, "inputs",
+        return round(CcIcon.INPUT, getString(R.string.cc_inputs), false, false, "inputs",
                 v -> { RemoteKeys.launch(this, RemoteKeys.INPUTS); finish(); });
     }
 
     private View picture() {
-        return round(R.drawable.ic_cc_picture, getString(R.string.cc_picture), false, false, "picture",
+        return round(CcIcon.PICTURE, getString(R.string.cc_picture), false, false, "picture",
                 v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_DISPLAY_SETTINGS)));
     }
 
     private View tvSettings() {
-        return round(R.drawable.ic_cc_sliders, getString(R.string.cc_tv_settings), false, false, "settings",
+        return round(CcIcon.SLIDERS, getString(R.string.cc_tv_settings), false, false, "settings",
                 v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
     }
 
     /** A pill: an icon in a round chip (white with an accent glyph when on), a title and a status line. */
-    private View capsule(int icon, String title, String status, boolean on, boolean missing, String tag,
+    private View capsule(String icon, String title, String status, boolean on, boolean missing, String tag,
                          View.OnClickListener action) {
         LinearLayout tile = new LinearLayout(this);
         tile.setTag(tag);
@@ -421,7 +421,7 @@ public final class QuickSettingsActivity extends Activity {
         chipView.setDuplicateParentStateEnabled(true);
         chipView.setBackground(oval(on ? 0xFFFFFFFF : chip));
         ImageView image = new ImageView(this);
-        image.setImageResource(icon);
+        image.setImageDrawable(CcIcon.of(icon));
         image.setImageTintList(ColorStateList.valueOf(on ? ACCENT : glyph));
         if (missing) image.setImageAlpha(140);
         chipView.addView(image, new FrameLayout.LayoutParams(px(capIconDp), px(capIconDp), Gravity.CENTER));
@@ -446,13 +446,13 @@ public final class QuickSettingsActivity extends Activity {
     }
 
     /** A round button; on, it is a white disc with a dark glyph. missing: an orange "install" badge. */
-    private View round(int icon, String description, boolean on, boolean missing, String tag, View.OnClickListener action) {
+    private View round(String icon, String description, boolean on, boolean missing, String tag, View.OnClickListener action) {
         FrameLayout button = new FrameLayout(this);
         button.setTag(tag);
         button.setContentDescription(description);
         button.setBackground(on ? solidBubble() : bubble(true));
         ImageView image = new ImageView(this);
-        image.setImageResource(icon);
+        image.setImageDrawable(CcIcon.of(icon));
         image.setDuplicateParentStateEnabled(true);
         image.setImageTintList(on ? ColorStateList.valueOf(0xFF111114) : states(light ? 0xFF111114 : 0xFFFFFFFF, glyph));
         if (missing) image.setImageAlpha(140);
@@ -473,7 +473,7 @@ public final class QuickSettingsActivity extends Activity {
         FrameLayout badge = new FrameLayout(this);
         badge.setBackground(oval(ADDON));
         ImageView arrow = new ImageView(this);
-        arrow.setImageResource(R.drawable.ic_cc_download);
+        arrow.setImageDrawable(CcIcon.of(CcIcon.DOWNLOAD));
         arrow.setImageTintList(ColorStateList.valueOf(0xFF1F1400));
         int inner = Math.round(sizeDp * 0.62f);
         badge.addView(arrow, new FrameLayout.LayoutParams(px(inner), px(inner), Gravity.CENTER));
@@ -504,9 +504,9 @@ public final class QuickSettingsActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER);
         controls.setDuplicateParentStateEnabled(true);
-        for (int icon : new int[] {R.drawable.ic_cc_play, R.drawable.ic_cc_pause}) {
+        for (String icon : new String[] {CcIcon.PLAY, CcIcon.PAUSE}) {
             ImageView image = new ImageView(this);
-            image.setImageResource(icon);
+            image.setImageDrawable(CcIcon.of(icon));
             image.setDuplicateParentStateEnabled(true);
             image.setImageTintList(states(light ? 0xFF111114 : 0xFFFFFFFF, sub));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(px(capIconDp), px(capIconDp));
@@ -736,8 +736,8 @@ public final class QuickSettingsActivity extends Activity {
             setTag("volume");
             setContentDescription(getString(R.string.cc_volume));
             setBackground(bubble(true));
-            speaker = getDrawable(R.drawable.ic_cc_volume).mutate();
-            speakerMuted = getDrawable(R.drawable.ic_cc_mute).mutate();
+            speaker = CcIcon.of(CcIcon.VOLUME);
+            speakerMuted = CcIcon.of(CcIcon.MUTE);
             paint.setTypeface(UiFont.get(context, R.string.font_medium));
             interactive(this, compact ? 1.03f : 1.04f);
             setOnClickListener(v -> adjust(AudioManager.ADJUST_TOGGLE_MUTE));
