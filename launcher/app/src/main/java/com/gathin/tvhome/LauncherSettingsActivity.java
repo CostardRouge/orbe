@@ -32,6 +32,11 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] rowChoices = new TextView[4];
     private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
+    private TextView appearanceChoice;
+    private TextView homeLayoutChoice;
+    private String homeLayout;
+    /** config.xml's or the theme's appearance, under Launcher settings' choice. */
+    private String configAppearance;
     private TextView wallpaperChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
@@ -106,6 +111,26 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(rowChoices);
             reverseRow(dockChoices);
         }
+        appearanceChoice = findViewById(R.id.appearanceChoice);
+        configAppearance = config.appearanceMode;
+        appearanceChoice.setOnClickListener(v -> {
+            // Dark, light, automatic, and round again; the Control Center's temporary switch ends here.
+            String mode = Appearance.chosenMode(this, configAppearance);
+            String next = Appearance.DARK.equals(mode) ? Appearance.LIGHT : Appearance.LIGHT.equals(mode) ? Appearance.AUTO : Appearance.DARK;
+            choices.edit().putString(Appearance.KEY, next).apply();
+            Appearance.clearForced(this);
+            changed();
+            refresh();
+        });
+        homeLayout = config.homeLayout;
+        homeLayoutChoice = findViewById(R.id.homeLayoutChoice);
+        homeLayoutChoice.setOnClickListener(v -> {
+            homeLayout = "spheres".equals(homeLayout) ? "grid" : "spheres";
+            choices.edit().putString(Config.HOME_LAYOUT_KEY, homeLayout).apply();
+            changed();
+            refresh();
+        });
+        if (config.light) lighten(findViewById(android.R.id.content));
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
         animationsChoice = findViewById(R.id.animationsChoice);
@@ -269,6 +294,44 @@ public final class LauncherSettingsActivity extends Activity {
                 choices.getLong(Config.SETTINGS_REVISION_KEY, 0) + 1).apply();
     }
 
+    /**
+     * The light appearance for this screen: a pale page, white rows, and the focused row dark with white text, as
+     * Apple TV's settings do; the grey hints darken to stay readable. Takes effect the next time the screen opens.
+     */
+    private void lighten(View view) {
+        if (view instanceof android.widget.ScrollView) view.setBackgroundColor(0xFFF2F2F7);
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            if (text.getBackground() instanceof android.graphics.drawable.StateListDrawable) {
+                float r = 14 * getResources().getDisplayMetrics().density;
+                int stroke = Math.round(getResources().getDisplayMetrics().density);
+                android.graphics.drawable.StateListDrawable rows = new android.graphics.drawable.StateListDrawable();
+                rows.addState(new int[] {android.R.attr.state_focused}, shape(0xFF1D1D1F, 0, 0, r));
+                rows.addState(new int[] {android.R.attr.state_selected}, shape(0x1F0A84FF, 0xFF0A84FF, stroke, r));
+                rows.addState(new int[0], shape(0xFFFFFFFF, 0x14000000, stroke, r));
+                text.setBackground(rows);
+                text.setTextColor(new android.content.res.ColorStateList(
+                        new int[][] {{android.R.attr.state_focused}, {}}, new int[] {0xFFFFFFFF, Appearance.INK}));
+            } else if (text.getCurrentTextColor() == 0xFFACB8C1) {
+                text.setTextColor(0xFF5F6670);
+            } else {
+                Appearance.ink(text);
+            }
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) lighten(group.getChildAt(i));
+        }
+    }
+
+    private static android.graphics.drawable.GradientDrawable shape(int fill, int strokeColor, int strokeWidth, float radius) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(radius);
+        if (strokeWidth > 0) d.setStroke(strokeWidth, strokeColor);
+        return d;
+    }
+
     private void setAdvanced(boolean enabled) {
         advancedEffects = enabled;
         choices.edit().putBoolean("advanced_effects", enabled).apply();
@@ -292,6 +355,11 @@ public final class LauncherSettingsActivity extends Activity {
                 getString(advancedEffects ? R.string.on : R.string.off)));
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
+        String mode = Appearance.chosenMode(this, configAppearance);
+        appearanceChoice.setText(getString(R.string.appearance_state, getString(Appearance.LIGHT.equals(mode)
+                ? R.string.appearance_light : Appearance.AUTO.equals(mode) ? R.string.appearance_auto_label : R.string.appearance_dark)));
+        homeLayoutChoice.setText(getString(R.string.home_layout_state, getString("spheres".equals(homeLayout)
+                ? R.string.home_layout_spheres : R.string.home_layout_grid)));
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)

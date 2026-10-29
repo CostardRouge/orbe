@@ -567,6 +567,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     int appCount() { return items.size(); }
 
+    /** The entry at position, for the spheres (SphereGrid), or null past the end. */
+    Entry entryAt(int position) { return position >= 0 && position < items.size() ? items.get(position) : null; }
+
+    /** Opens the entry at position as its tile's OK would. */
+    void open(int position) {
+        if (position >= 0 && position < items.size()) launch(items.get(position));
+    }
+
     boolean isLibraryAt(int position) { return showLibrary && position == items.size(); }
 
     @Override public int getItemViewType(int position) { return isLibraryAt(position) ? 1 : 0; }

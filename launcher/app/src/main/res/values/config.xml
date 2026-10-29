@@ -158,10 +158,38 @@
          after a HOME_KEY_SERVICE=1 rebuild. Leave empty to omit. -->
     <integer-array name="settings_key_keycodes">
     </integer-array>
-    <!-- What those Settings buttons open: false, the TV's Settings; true, a small glass panel at the top right
-         with TV settings, Display, Network, Apps (re-enable an app) and Launcher settings, over whatever is on screen.
+    <!-- What those Settings buttons and Home's Settings pill open: false, the TV's Settings; true, the Control
+         Center, a frosted panel at the right edge over whatever is on screen: Wi-Fi, Bluetooth, AirPlay and Cast,
+         play/pause, volume and mute, picture, dark or light, inputs, screensaver, sleep timer, Home Assistant, TV
+         settings and Launcher settings.
          Both keys can also be set from a theme's config.json ("settings_key_keycodes": [83]). -->
     <bool name="settings_key_panel">false</bool>
+
+    <!-- The Control Center's size: compact (twelve round buttons and the sound bar, under half the screen's height,
+         with the focused button's name on top), medium (the full panel with smaller bubbles, about two thirds of
+         the height) or large (the full panel at full size). A theme can set "control_center_size". -->
+    <string name="control_center_size" translatable="false">medium</string>
+
+    <!-- appearance: dark (the default), light or auto, for Home, the Control Center and Launcher settings. auto is light
+         from sunrise to sunset at latitude and longitude below (07:00 and 18:30 without them), or, with
+         appearance_auto schedule, from appearance_light_at to appearance_dark_at. In light, a theme's
+         wallpaper-light.jpg or wallpapers/light/ is used when it has one (wallpaper-dark.jpg and wallpapers/dark/ in
+         dark); a picture without its light version gets a light veil, and the background engine's palette its light
+         twin. Launcher settings > Appearance and the Control Center's Light/Dark button change it on the TV; the
+         button holds until the next automatic change. A theme can set the same keys. -->
+    <string name="appearance" translatable="false">dark</string>
+    <string name="appearance_auto" translatable="false">sun</string>
+    <string name="appearance_light_at" translatable="false">07:00</string>
+    <string name="appearance_dark_at" translatable="false">19:30</string>
+
+    <!-- home_layout: grid (the default) or spheres, Home's apps as round spheres in staggered rows after visionOS, with
+         a sidebar of Apps, Sources and Wallpaper at the left edge. sphere_density: airy (5, 4 and 5 spheres a page),
+         standard (6, 5, 6) or dense (7, 6, 7, 6). dark_icons: in the dark appearance, the spheres' backgrounds turn
+         dark and the logos keep their colours. Launcher settings > Home switches the layout on the TV; a theme can set
+         all three. -->
+    <string name="home_layout" translatable="false">grid</string>
+    <string name="sphere_density" translatable="false">airy</string>
+    <bool name="dark_icons">false</bool>
 
     <!-- A force stop of the launcher (Settings, a cleaner app, am force-stop) takes HomeKeyService and InputKeyService
          off the enabled list. true: Home puts the helpers that were running back when it starts; one turned off in
@@ -498,6 +526,30 @@
          colour washes down from the top edge and fades to black, brightest along the top). The cinematic shelf
          keeps its own glow. Can also be set with "glow_style": "horizon" in a theme's config.json. -->
     <string name="glow_style" translatable="false">radial</string>
+    <!-- The launcher's own backdrop (Backdrop), over background_color and the sky and under everything else. Off
+         while background_type is empty, so Home looks as before. A theme sets the same keys as one object:
+         "background": {"type": "animated", "shape": "radial", "origin": "top-left", "palette": "night",
+         "animation": "aurora", "speed": "slow", "dim": 20, "grain": true, "eco": false}.
+         background_type: color (the first colour), gradient, or animated (an animation over the gradient).
+         background_shape: linear (background_angle in degrees, 0 points up, clockwise), radial or conic (both from
+         background_origin: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right).
+         background_palette: night, lagoon, peach, mint, ember, slate or lilac; background_colors, two or more
+         #RRGGBB from dark to light, replace it. background_animation: breathe, aurora, mosaic, ascii, particles,
+         dots or plasma; background_speed: slow, normal, fast or a factor. background_dim darkens it (0 to 80 %),
+         background_grain hides the banding of dark gradients. Animations pause while Home is covered and stay still
+         with reduced_motion, on TVs with less than 1.5 GB of RAM, or with "eco": true in a theme. -->
+    <string name="background_type" translatable="false"></string>
+    <string name="background_shape" translatable="false">linear</string>
+    <integer name="background_angle">135</integer>
+    <string name="background_origin" translatable="false">top-left</string>
+    <string name="background_palette" translatable="false">night</string>
+    <string-array name="background_colors" translatable="false">
+    </string-array>
+    <string name="background_animation" translatable="false">aurora</string>
+    <string name="background_speed" translatable="false">normal</string>
+    <integer name="background_dim">0</integer>
+    <bool name="background_grain">true</bool>
+
     <!-- The focus highlight's look: glass (the default: a translucent slab with a bright top sheen, a crisp rim and a
          faint outer glow), rim (the crisp rim alone, no sheen, fill or glow, for a quiet focus over a wallpaper) or
          halo (the rim with a lighter outer glow). Can also be set with "glass_style": "rim" in a theme's config.json. -->

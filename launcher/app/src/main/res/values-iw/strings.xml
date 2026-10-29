@@ -118,6 +118,15 @@
     <string name="rows_below_dock_label">שורות מתחת לשורת המועדפים</string>
     <string name="wallpaper_label">טפט</string>
     <string name="wallpaper_state">טפט: %1$s</string>
+    <string name="appearance_state">מראה: %1$s</string>
+    <string name="appearance_dark">כהה</string>
+    <string name="appearance_light">בהיר</string>
+    <string name="appearance_auto_label">אוטומטי</string>
+    <string name="sidebar_apps">אפליקציות</string>
+    <string name="sidebar_wallpapers">טפטים</string>
+    <string name="home_layout_state">בית: %1$s</string>
+    <string name="home_layout_grid">רשת</string>
+    <string name="home_layout_spheres">כדורים</string>
     <string name="wallpaper_none">ללא</string>
     <string name="wallpaper_applied">הטפט שונה</string>
     <string name="wallpaper_theme_default">ברירת המחדל של ערכת הנושא</string>
@@ -148,4 +157,32 @@
     <string name="race_countdown_days">%1$d ימ׳ %2$d שע׳</string>
     <string name="last_opened">פתיחה אחרונה: %1$s</string>
     <string name="game_live">בשידור חי עכשיו</string>
+
+    <!-- Control Center (settings_key_panel) -->
+    <string name="cc_wifi">Wi-Fi</string>
+    <string name="cc_bluetooth">Bluetooth</string>
+    <string name="cc_airplay">AirPlay</string>
+    <string name="cc_cast">Cast</string>
+    <string name="cc_media">מתנגן כעת</string>
+    <string name="cc_play_pause">הפעלה או השהיה</string>
+    <string name="cc_volume">עוצמת קול</string>
+    <string name="cc_picture">תמונה</string>
+    <string name="cc_sound_on">צליל פעיל</string>
+    <string name="cc_muted">מושתק</string>
+    <string name="cc_dark">כהה</string>
+    <string name="cc_light">בהיר</string>
+    <string name="cc_inputs">מקורות</string>
+    <string name="cc_screensaver">שומר מסך</string>
+    <string name="cc_timer">טיימר שינה</string>
+    <string name="cc_home">בית</string>
+    <string name="cc_tv_settings">הגדרות טלוויזיה</string>
+    <string name="cc_open">פתיחה</string>
+    <string name="cc_connected">מחובר</string>
+    <string name="cc_offline">לא מחובר</string>
+    <string name="cc_on">פועל</string>
+    <string name="cc_off">כבוי</string>
+    <string name="cc_addon_missing">יש להתקין את התוסף %1$s</string>
+    <string name="cc_ethernet">Ethernet</string>
+    <string name="cc_addon_install">להתקנה</string>
+    <string name="cc_external">רמקול חיצוני</string>
 </resources>

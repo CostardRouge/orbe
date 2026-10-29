@@ -54,6 +54,15 @@
     <string name="dock_opacity_label">Dock band opacity</string>
     <string name="wallpaper_label">Wallpaper</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
+    <string name="appearance_state">Appearance: %1$s</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_auto_label">Automatic</string>
+    <string name="sidebar_apps">Apps</string>
+    <string name="sidebar_wallpapers">Wallpaper</string>
+    <string name="home_layout_state">Home: %1$s</string>
+    <string name="home_layout_grid">Grid</string>
+    <string name="home_layout_spheres">Spheres</string>
     <string name="wallpaper_none">None</string>
     <string name="wallpaper_applied">Wallpaper changed</string>
     <string name="wallpaper_theme_default">Theme default</string>
@@ -154,4 +163,33 @@
     <string name="last_opened">Last opened %1$s</string>
     <!-- game_day: a game on now, in the race panel. -->
     <string name="game_live">Live now</string>
+
+    <!-- Control Center (settings_key_panel) -->
+    <string name="cc_wifi">Wi-Fi</string>
+    <string name="cc_bluetooth">Bluetooth</string>
+    <string name="cc_airplay">AirPlay</string>
+    <string name="cc_cast">Cast</string>
+    <string name="cc_media">Now playing</string>
+    <string name="cc_play_pause">Play or pause</string>
+    <string name="cc_volume">Volume</string>
+    <string name="cc_picture">Picture</string>
+    <string name="cc_sound_on">Sound on</string>
+    <string name="cc_muted">Muted</string>
+    <string name="cc_dark">Dark</string>
+    <string name="cc_light">Light</string>
+    <string name="cc_inputs">Inputs</string>
+    <string name="cc_screensaver">Screensaver</string>
+    <string name="cc_timer">Sleep timer</string>
+    <string name="cc_home">Home</string>
+    <string name="cc_tv_settings">TV settings</string>
+    <string name="cc_open">Open</string>
+    <string name="cc_connected">Connected</string>
+    <string name="cc_offline">Not connected</string>
+    <string name="cc_on">On</string>
+    <string name="cc_off">Off</string>
+    <string name="cc_addon_missing">Install the %1$s add-on for this</string>
+    <string name="cc_ethernet">Ethernet</string>
+    <string name="cc_addon_install">Install</string>
+    <string name="cc_external">External speaker</string>
+    <string name="cc_volume_value" translatable="false">%1$d / %2$d</string>
 </resources>

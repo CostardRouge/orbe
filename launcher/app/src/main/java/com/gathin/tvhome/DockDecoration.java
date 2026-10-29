@@ -61,6 +61,13 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
     }
 
+    /** The light appearance: the plain band turns a light grey with the same opacity, its edge a brighter white. */
+    void setLight() {
+        if (lightGlass) return;
+        band.setColor((band.getColor() & 0xFF000000) | 0xF2F2F6);
+        edge.setColor(0x66FFFFFF);
+    }
+
     /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
     static float radiusPx(float tileRadiusPx, float paddingPx) {
         return tileRadiusPx + paddingPx;

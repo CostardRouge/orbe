@@ -94,7 +94,7 @@ import java.util.Set;
 /**
  * tvOS style home: black, a pinned dock row, an app grid, and one glass highlight that springs between tiles.
  */
-public class MainActivity extends Activity implements AppAdapter.TileListener {
+public class MainActivity extends Activity implements AppAdapter.TileListener, SphereGrid.Listener {
     @Override
     protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(LauncherLocale.wrap(base));   // locale
@@ -209,6 +209,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String greetingName = "";
     /** Optional time-of-day backdrop (config.xml, sky_intensity); 0 keeps it hidden. */
     private SkyView sky;
+    private Backdrop backdrop;
     private String vpnApp;
     /** vpn_pill: the VPN shown as its own pill (btnVpn) instead of a badge in the network pill. Off with top_menu. */
     private boolean vpnPill;
@@ -296,6 +297,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * reach Home after onPause, when that key opened another app, and must not start the clock over the app.
      */
     private boolean resumed;
+    /** Drawn in the light appearance (Config.light); a change rebuilds Home. */
+    private boolean light;
+    /** The config Home was built from, for Appearance's settings. */
+    private Config looks;
+    /** home_layout spheres: the apps as spheres (the grid stays, hidden, as their list); null for the grid. */
+    private SphereGrid spheres;
+    private boolean spheresFocused;
+    /** The sidebar's Sources item, when it asked for the Inputs panel: the panel opens beside it. */
+    private View inputsSideAnchor;
     /** Rebuild the tiles on the way back to Home only when apps changed meanwhile (TileRefresh). */
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
@@ -404,8 +414,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final Runnable minuteTick = new Runnable() {
         @Override
         public void run() {
+            // The light and dark appearances change over on Home itself, with a short fade.
+            if (resumed && Appearance.light(MainActivity.this, looks) != light) {
+                root.animate().alpha(0f).setDuration(reducedMotion ? 0 : 300).withEndAction(MainActivity.this::recreate).start();
+                return;
+            }
             updateGreeting();
             updatePanel();
+            if (light) Appearance.ink(root);
             // The pill follows the network callbacks and each return to Home; only the diya's flame follows the
             // signal level, so only it needs this minute's binder calls (about 7 ms on the UI thread).
             if (festive) updateWifiLabel();
@@ -431,6 +447,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // off the list (needs WRITE_SECURE_SETTINGS, granted by build-and-install with RESTORE_KEY_SERVICES=1).
         if (cfg.restoreKeyServices) ServiceRepair.restore(this);
         settingsRevision = settingsRevision();
+        light = cfg.light;
+        looks = cfg;
         applyViewInputsHandler(cfg.handleViewInputs);
         settingsKeycodes = cfg.settingsKeycodes;
         settingsKeyPanel = cfg.settingsKeyPanel;
@@ -461,7 +479,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         coocaaSources = cfg.coocaaSources;
 
         root = findViewById(R.id.root);
-        root.setBackgroundColor(cfg.backgroundColor);
+        // Light, the default black behind everything becomes a pale grey; a theme's own colour is kept.
+        root.setBackgroundColor(light && cfg.backgroundColor == 0xFF000000 ? 0xFFE9EBF0 : cfg.backgroundColor);
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
@@ -469,6 +488,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
+        backdrop = findViewById(R.id.backdrop);
+        backdrop.setSpec(cfg.backdrop, cfg.reducedMotion);
+        if (started) backdrop.setRunning(true);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -498,7 +520,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
-        greetingColor = greeting.getCurrentTextColor();
+        greetingColor = light ? Appearance.inkFor(greeting.getCurrentTextColor()) : greeting.getCurrentTextColor();
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
         if (cfg.headerWhite) {
             // The clock's own white for the date and the line before it, instead of their dimmed whites.
@@ -624,15 +646,40 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             @Override
             public void onChildViewAttachedToWindow(@NonNull View v) {
                 v.setAlpha(tileAlpha(grid.getChildAdapterPosition(v)));
+                if (light) Appearance.ink(v);
             }
 
             @Override
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll));
+        if (dockRow) {
+            DockDecoration dock = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity,
+                    cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand, singleRow, cfg.dockBandAll);
+            if (light) dock.setLight();
+            grid.addItemDecoration(dock);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
+        if ("spheres".equals(cfg.homeLayout)) {
+            // The grid keeps the list (order, hidden apps, dock first) but draws nothing; the spheres sit behind the
+            // top bar, under the clock.
+            grid.setVisibility(View.GONE);
+            hero.setVisibility(View.GONE);
+            glass.setVisibility(View.GONE);
+            ambient.setVisibility(View.GONE);
+            View top = grid;
+            while (top.getParent() != root) top = (View) top.getParent();
+            spheres = SphereGrid.attach(root, root.indexOfChild(top), 118, cfg.sphereDensity, cfg.light,
+                    cfg.darkIcons, reducedMotion, this);
+            if (!cfg.backdrop.on() && cfg.wallpapers.isEmpty()) {
+                // Spheres float on something: without a wallpaper or a theme background, a soft radial gradient.
+                cfg.backdrop.type = "gradient";
+                cfg.backdrop.shape = "radial";
+                cfg.backdrop.originX = 0.5f;
+                cfg.backdrop.originY = 0.3f;
+                backdrop.setSpec(cfg.backdrop, reducedMotion);
+            }
+        }
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
             grid.setLayoutAnimation(new LayoutAnimationController(
@@ -778,7 +825,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnSettings.setOnClickListener(v -> {
             if (launcherSettingsButton) startActivityForResult(
                     new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
-            else open(systemIntent(Settings.ACTION_SETTINGS));
+            else open(settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
+                    : systemIntent(Settings.ACTION_SETTINGS));
         });
         btnReorder = findViewById(R.id.btnReorder);
         btnReorder.setOnClickListener(v -> toggleReorder());
@@ -899,6 +947,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent())) openInputsIfAsked(getIntent());
+        if (light) Appearance.ink(root);
     }
 
     /**
@@ -987,6 +1036,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onStart();
         stopped = false;
         started = true;
+        if (backdrop != null) backdrop.setRunning(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -1002,6 +1052,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         resumed = true;
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
+            recreate();
+            return;
+        }
+        // Light or dark changed while Home was away (the Control Center's button, the time of day).
+        if (Appearance.light(this, looks) != light) {
             recreate();
             return;
         }
@@ -1174,6 +1229,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cards = moduleCards ? CardFeature.run(() -> Cards.discover(this, hiddenApps,
                 () -> Cards.load(Cards.storeFile(this)), leanback), none) : none;
         adapter.reload(cards.isEmpty() ? none : CardFeature.run(() -> Cards.shown(cards), none), leanback);
+        if (spheres != null) {
+            spheres.setEntries(adapter);
+            if (!spheresFocused) {
+                spheresFocused = true;
+                spheres.requestFocus();
+            }
+        }
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
         packageSequence = currentPackageSequence(packageSequence);
@@ -1238,6 +1300,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onStop() {
         super.onStop();
         started = false;
+        if (backdrop != null) backdrop.setRunning(false);
         unregisterReceiver(timeReceiver);
         handler.removeCallbacks(clockCheck);
         stopped = true;
@@ -3171,7 +3234,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Read the switch, not the pill: show_inputs_pill=false hides the pill too, and there the list
         // keeps its usual place.
         boolean underGear = topMenu;
-        View anchor = findViewById(underGear ? R.id.btnSettings : R.id.btnInputs);
+        View side = inputsSideAnchor;
+        inputsSideAnchor = null;
+        View anchor = side != null ? side : findViewById(underGear ? R.id.btnSettings : R.id.btnInputs);
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
 
@@ -3350,7 +3415,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         popup.setWidth(Math.max(width, Math.min(panel.getMeasuredWidth(), (int) (360 * density))));
 
         int alignment = getResources().getBoolean(R.bool.rtl_menu_bar) != underGear ? Gravity.END : Gravity.START;
-        dropIn(popup, panel, anchor, alignment);
+        if (side != null) {
+            // From the sphere sidebar: beside it, top edges level.
+            popup.showAsDropDown(side, side.getWidth() + (int) (14 * density), -side.getHeight());
+        } else {
+            dropIn(popup, panel, anchor, alignment);
+        }
         for (int i = 0; i < rows.getChildCount(); i++) {
             View child = rows.getChildAt(i);
             if (child.getVisibility() == View.VISIBLE && child.isFocusable()) { child.requestFocus(); break; }
@@ -3496,6 +3566,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * App info opens the TV's page for the app, which is what holding OK used to do.
      */
     @Override
+    public void onSphereOpen(int position) {
+        adapter.open(position);
+    }
+
+    @Override
+    public void onSphereLongPress(int position, View anchor) {
+        onTileLongPress(position, anchor);
+    }
+
+    @Override
+    public void onSidebar(int item, View anchor) {
+        if (item == 1) {
+            inputsSideAnchor = anchor;
+            showInputs();
+            inputsSideAnchor = null;
+        } else {
+            startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+        }
+    }
+
+    @Override
     public void onTileLongPress(int position, View card) {
         if (reordering) return;
         String key = adapter.keyAt(position);
@@ -3505,12 +3596,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        if (dockRow && position < adapter.movableCount()) {
+        // The spheres have no dock and no carrying of tiles: their menu keeps the rest.
+        if (spheres == null && dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
             addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
                     () -> startDockEditFor(key, inDock));
         }
-        if (position < adapter.movableCount()) addSettingsMenuRow(rows, popup, R.string.tile_move, () -> {
+        if (spheres == null && position < adapter.movableCount()) addSettingsMenuRow(rows, popup, R.string.tile_move, () -> {
             if (!beginReorder()) return;
             int at = adapter.positionOf(key);   // beginReorder can rebuild the tiles
             if (at < 0) return;

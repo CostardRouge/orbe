@@ -39,10 +39,13 @@ final class Config {
     private static final String TAG = "TvHome.Config";
     static final String FILE_NAME = "config.json";
     static final String WALLPAPER_NAME = "wallpaper.jpg";
+    static final String WALLPAPER_LIGHT_NAME = "wallpaper-light.jpg";
+    static final String WALLPAPER_DARK_NAME = "wallpaper-dark.jpg";
     static final String SETTINGS_NAME = "launcher_settings";
     static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
+    static final String HOME_LAYOUT_KEY = "home_layout";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -157,6 +160,21 @@ final class Config {
     final int backgroundColor;
     /** Time-of-day backdrop, 0 to 100 (config.xml, sky_intensity); 0 keeps the plain background. */
     final int skyIntensity;
+    /** config.xml background_* overlaid by a theme's "background" (Backdrop); off unless a type is set. */
+    Backdrop.Spec backdrop = new Backdrop.Spec();
+    /** The Control Center's size: compact, medium or large (config.xml control_center_size). */
+    String controlCenterSize = "medium";
+    /** appearance (dark, light or auto) and, for auto, appearance_auto (sun or schedule) with its two times. */
+    String appearanceMode = Appearance.DARK;
+    String appearanceAuto = "sun";
+    String appearanceLightAt = "07:00";
+    String appearanceDarkAt = "19:30";
+    /** home_layout (grid or spheres; Launcher settings' choice wins), sphere_density and dark_icons. */
+    String homeLayout = "grid";
+    String sphereDensity = "airy";
+    boolean darkIcons;
+    /** The launcher is drawn light now (Appearance.light, when this config was loaded). */
+    boolean light;
     /** Remote keycodes that open Settings through HomeKeyService (config.xml, settings_key_keycodes). */
     final int[] settingsKeycodes;
     /** Extra keycodes that open the input switcher in InputKeyService (config.xml input_key_keycodes). */
@@ -635,8 +653,25 @@ final class Config {
         if (chosenRows >= 0 && chosenRows <= 3) rowsBelow = chosenRows;
         animations = choices.getBoolean("animations", animations);
         advancedEffects = choices.getBoolean("advanced_effects", advancedEffects);
+        String appearanceMode = res.getString(R.string.appearance);
+        String appearanceAuto = res.getString(R.string.appearance_auto);
+        String appearanceLightAt = res.getString(R.string.appearance_light_at);
+        String appearanceDarkAt = res.getString(R.string.appearance_dark_at);
+        if (json != null) {
+            appearanceMode = string(json, "appearance", appearanceMode);
+            appearanceAuto = string(json, "appearance_auto", appearanceAuto);
+            appearanceLightAt = string(json, "appearance_light_at", appearanceLightAt);
+            appearanceDarkAt = string(json, "appearance_dark_at", appearanceDarkAt);
+        }
+        appearanceMode = Appearance.mode(appearanceMode);
+        appearanceAuto = appearanceAuto.trim();
+        boolean light = Appearance.light(ctx, appearanceMode, appearanceAuto, appearanceLightAt, appearanceDarkAt);
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;
+        // A wallpaper made for this appearance, beside the theme's own: wallpaper-light.jpg or wallpaper-dark.jpg.
+        File variant = dir != null ? new File(dir, light ? WALLPAPER_LIGHT_NAME : WALLPAPER_DARK_NAME) : null;
+        boolean ownVariant = variant != null && variant.isFile() && variant.length() > 0;
+        if (wallpaper != null && ownVariant) wallpaper = variant;
         // A theme can also switch the wallpaper off while the file is still there.
         boolean wallpaperEnabled = json == null || bool(json, "wallpaper", true);
         if (!wallpaperEnabled) wallpaper = null;
@@ -650,7 +685,10 @@ final class Config {
         if (!WallpaperRotation.validOrder(wallpaperOrder)) wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
         List<File> wallpapers = new ArrayList<>();
         if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
-            wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
+            // wallpapers/light/ or wallpapers/dark/ hold the collection for that appearance, when the theme has one.
+            List<File> looked = WallpaperRotation.images(new File(new File(dir, "wallpapers"), light ? "light" : "dark"));
+            ownVariant |= !looked.isEmpty();
+            wallpapers.addAll(looked.isEmpty() ? WallpaperRotation.images(new File(dir, "wallpapers")) : looked);
         }
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
@@ -664,11 +702,16 @@ final class Config {
             wallpaper = chosen.isEmpty() ? null : chosen.get(0);
             wallpaperEnabled = !chosen.isEmpty();
         }
+        // In the light appearance a picture made for the dark one gets a light veil, so the dark text stays readable.
+        if (light && !ownVariant && wallpaperEnabled) wallpaperDim = Math.max(wallpaperDim, 25);
         // A festive skin comes only from a theme; config.xml has no festival.
         Festival festival = json == null ? Festival.NONE : Festival.parse(string(json, "festival", ""),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
-        return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
+        Backdrop.Spec backdrop = Backdrop.Spec.fromResources(res)
+                .overlay(json == null ? null : json.optJSONObject("background"));
+        if (light) backdrop.lighten();
+        Config config = new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,
                 openOnStartChoice, dockTitle, dockRow, topMenu, launcherSettingsButton, reorderButton, showNetworkPill, showInputsPill,
@@ -683,6 +726,26 @@ final class Config {
                 Math.max(0, Math.min(90, clockWallpaperDim)), clockGlow, glassStyle, singleRow && dockRow, dockBandAll, lunar, lunarOffset,
                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly,
                 Math.max(0, Math.min(600, openOnStartNetworkWait)));
+        config.backdrop = backdrop;
+        String ccSize = res.getString(R.string.control_center_size);
+        config.controlCenterSize = (json == null ? ccSize : string(json, "control_center_size", ccSize)).trim();
+        config.appearanceMode = appearanceMode;
+        config.appearanceAuto = appearanceAuto;
+        config.appearanceLightAt = appearanceLightAt;
+        config.appearanceDarkAt = appearanceDarkAt;
+        config.light = light;
+        String layout = res.getString(R.string.home_layout);
+        String density = res.getString(R.string.sphere_density);
+        boolean darkIcons = res.getBoolean(R.bool.dark_icons);
+        if (json != null) {
+            layout = string(json, "home_layout", layout);
+            density = string(json, "sphere_density", density);
+            darkIcons = bool(json, "dark_icons", darkIcons);
+        }
+        config.homeLayout = choices.getString(HOME_LAYOUT_KEY, layout).trim();
+        config.sphereDensity = density.trim();
+        config.darkIcons = darkIcons;
+        return config;
     }
 
     /**
@@ -726,12 +789,12 @@ final class Config {
             SharedPreferences.Editor editor = choices.edit();
             if (!"absent".equals(token)) editor.remove("columns").remove("animations")
                     .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                    .remove(DOCK_OPACITY_KEY);
+                    .remove(DOCK_OPACITY_KEY).remove(Appearance.KEY).remove(HOME_LAYOUT_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .putString(THEME_SIGNATURE_KEY, signature).commit();
+                    .remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 

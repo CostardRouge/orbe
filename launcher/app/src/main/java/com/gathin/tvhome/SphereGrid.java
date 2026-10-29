@@ -1,0 +1,547 @@
+package com.gathin.tvhome;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * home_layout spheres: Home's apps as round spheres in staggered rows, after visionOS's Home View. The grid's own
+ * list (order, hidden apps, dock first) is reused; only the drawing and the D-pad change. Each sphere is the app's
+ * adaptive icon (its background and foreground layers, so the foreground can slide a little toward the key that was
+ * pressed), or its old icon or banner on a disc of its main colour. Discs are drawn once into small bitmaps; the shadow
+ * and the gloss are one bitmap each, shared by every sphere.
+ *
+ * Left and Right follow a row, Up and Down go to the nearest sphere of the next row; Left at a row's start leaves for
+ * the sidebar, Right at its end turns the page, Up from the first row reaches the top buttons. Hold OK for the app menu.
+ */
+final class SphereGrid extends View {
+    interface Listener {
+        void onSphereOpen(int position);
+        void onSphereLongPress(int position, View anchor);
+        /** The sidebar: 0 apps, 1 sources, 2 wallpapers. */
+        void onSidebar(int item, View anchor);
+    }
+
+    // airy, standard, dense: rows per page, diameter and gap in dp.
+    private static final int[][] ROWS = {{5, 4, 5}, {6, 5, 6}, {7, 6, 7, 6}};
+    private static final int[] DIAMETER = {87, 75, 63};
+    private static final int[] GAP = {47, 38, 30};
+
+    private final float density;
+    private final int[] rows;
+    private final int d, gap, perPage, labelRoom, rowGap;
+    private final boolean light, darkIcons, reducedMotion;
+    private final Listener listener;
+    private final View anchor;
+    private final List<AppAdapter.Entry> entries = new ArrayList<>();
+    private final List<Integer> positions = new ArrayList<>();
+    private final List<Bitmap[]> layers = new ArrayList<>();
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final TextPaint label = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private Bitmap shadow, gloss;
+    private int focus, previous = -1, page;
+    private float progress = 1f, dirX, dirY;
+    private ValueAnimator animator;
+
+    SphereGrid(Context context, String density, boolean light, boolean darkIcons, boolean reducedMotion,
+               Listener listener, View anchor) {
+        super(context);
+        this.density = getResources().getDisplayMetrics().density;
+        int k = "standard".equals(density) ? 1 : "dense".equals(density) ? 2 : 0;
+        rows = ROWS[k];
+        d = px(DIAMETER[k]);
+        gap = px(GAP[k]);
+        int n = 0;
+        for (int r : rows) n += r;
+        perPage = n;
+        labelRoom = px(26);
+        rowGap = px(k == 2 ? 8 : 12);
+        this.light = light;
+        this.darkIcons = darkIcons && !light;
+        this.reducedMotion = reducedMotion;
+        this.listener = listener;
+        this.anchor = anchor;
+        setFocusable(true);
+        label.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, k == 2 ? 10 : 11, getResources().getDisplayMetrics()));
+        label.setTypeface(UiFont.get(context, R.string.font_medium));
+        label.setTextAlign(Paint.Align.CENTER);
+    }
+
+    private int px(float dp) {
+        return Math.round(dp * density);
+    }
+
+    /** The grid's apps (positions in the adapter), without its cards and empty dock slots. */
+    void setEntries(AppAdapter adapter) {
+        String key = focus < entries.size() ? entries.get(focus).component.flattenToShortString() : null;
+        entries.clear();
+        positions.clear();
+        for (Bitmap[] b : layers) for (Bitmap bitmap : b) if (bitmap != null) bitmap.recycle();
+        layers.clear();
+        for (int i = 0; i < adapter.appCount(); i++) {
+            AppAdapter.Entry e = adapter.entryAt(i);
+            if (e == null || e.kind == AppAdapter.Entry.CARD || e.kind == AppAdapter.Entry.EMPTY) continue;
+            entries.add(e);
+            positions.add(i);
+            layers.add(null);
+        }
+        focus = 0;
+        for (int i = 0; key != null && i < entries.size(); i++) {
+            if (key.equals(entries.get(i).component.flattenToShortString())) focus = i;
+        }
+        page = focus / perPage;
+        previous = -1;
+        invalidate();
+    }
+
+    // ---- layout --------------------------------------------------------------------------------
+
+    /** Row and column of an index on its page. */
+    private int[] cell(int index) {
+        int i = index % perPage, r = 0;
+        while (r < rows.length - 1 && i >= rows[r]) i -= rows[r++];
+        return new int[] {r, i};
+    }
+
+    private int index(int row, int col) {
+        int i = page * perPage;
+        for (int r = 0; r < row; r++) i += rows[r];
+        return i + col;
+    }
+
+    /** How many spheres the row has on the current page (the last page may stop short). */
+    private int rowCount(int row) {
+        int start = index(row, 0);
+        return Math.max(0, Math.min(rows[row], entries.size() - start));
+    }
+
+    private float centerX(int row, int col) {
+        // The rows keep their full width even when short, so the stagger stays half a sphere.
+        float w = rows[row] * d + (rows[row] - 1) * gap;
+        return (getWidth() + px(28)) / 2f - w / 2f + col * (d + gap) + d / 2f;
+    }
+
+    private float centerY(int row) {
+        float block = rows.length * (d + labelRoom) + (rows.length - 1) * rowGap;
+        float top = (getHeight() - px(24) - block) / 2f;
+        return top + row * (d + labelRoom + rowGap) + d / 2f;
+    }
+
+    // ---- keys ----------------------------------------------------------------------------------
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (entries.isEmpty()) return super.onKeyDown(keyCode, event);
+        int[] rc = cell(focus);
+        int r = rc[0], c = rc[1];
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (c > 0) return move(index(r, c - 1), -1, 0);
+                if (page > 0) {
+                    page--;
+                    return move(index(r, rows[r] - 1), -1, 0);
+                }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (c < rowCount(r) - 1) return move(index(r, c + 1), 1, 0);
+                if ((page + 1) * perPage < entries.size()) {
+                    page++;
+                    return move(Math.min(entries.size() - 1, index(Math.min(r, rows.length - 1), 0)), 1, 0);
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN: {
+                int to = r + (keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
+                if (to < 0) return false;
+                if (to >= rows.length || rowCount(to) == 0) return true;
+                float x = centerX(r, c);
+                int best = 0;
+                for (int i = 1; i < rowCount(to); i++) {
+                    if (Math.abs(centerX(to, i) - x) < Math.abs(centerX(to, best) - x)) best = i;
+                }
+                return move(index(to, best), Math.signum(centerX(to, best) - x), to > r ? 1 : -1);
+            }
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                event.startTracking();
+                return true;
+            default:
+                return super.onKeyDown(keyCode, event);
+        }
+    }
+
+    @Override
+    public boolean onKeyLongPress(int keyCode, KeyEvent event) {
+        if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER) return false;
+        placeAnchor();
+        listener.onSphereLongPress(positions.get(focus), anchor);
+        return true;
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && !entries.isEmpty()) {
+            if (event.isTracking() && !event.isCanceled()) listener.onSphereOpen(positions.get(focus));
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    /** The menu hangs under the focused sphere: the anchor view is moved there. */
+    private void placeAnchor() {
+        int[] rc = cell(focus);
+        anchor.setTranslationX(getLeft() + centerX(rc[0], rc[1]) - d / 2f);
+        anchor.setTranslationY(getTop() + centerY(rc[0]) + d / 2f);
+    }
+
+    private boolean move(int to, float dx, float dy) {
+        if (to == focus || to < 0 || to >= entries.size()) return true;
+        previous = focus;
+        focus = to;
+        dirX = dx;
+        dirY = dy;
+        if (animator != null) animator.cancel();
+        if (reducedMotion) {
+            progress = 1f;
+            invalidate();
+            return true;
+        }
+        animator = ValueAnimator.ofFloat(0f, 1f).setDuration(420);
+        animator.setInterpolator(new OvershootInterpolator(1.4f));
+        animator.addUpdateListener(a -> {
+            progress = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        animator.start();
+        return true;
+    }
+
+    @Override
+    protected void onFocusChanged(boolean gained, int direction, Rect previouslyFocused) {
+        super.onFocusChanged(gained, direction, previouslyFocused);
+        invalidate();
+    }
+
+    // ---- drawing -------------------------------------------------------------------------------
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (entries.isEmpty()) return;
+        if (shadow == null) makeShared();
+        boolean focused = hasFocus();
+        int first = page * perPage, last = Math.min(entries.size(), first + perPage);
+        for (int i = first; i < last; i++) {
+            if (focused && (i == focus || i == previous)) continue;
+            drawSphere(canvas, i, 0f);
+        }
+        if (focused && previous >= first && previous < last) drawSphere(canvas, previous, 1f - Math.min(1f, progress));
+        if (focused) drawSphere(canvas, focus, progress);
+        else if (focus >= first && focus < last) drawSphere(canvas, focus, 0f);
+        int pages = (entries.size() + perPage - 1) / perPage;
+        if (pages > 1) {
+            float y = getHeight() - px(14), w = px(7), on = px(18), space = px(9);
+            float total = (pages - 1) * (w + space) + on;
+            float x = (getWidth() - total) / 2f;
+            paint.setShader(null);
+            for (int p = 0; p < pages; p++) {
+                paint.setColor(p == page ? (light ? Appearance.INK : Color.WHITE) : (light ? 0x40000000 : 0x66FFFFFF));
+                float wide = p == page ? on : w;
+                canvas.drawRoundRect(x, y - w / 2, x + wide, y + w / 2, w / 2, w / 2, paint);
+                x += wide + space;
+            }
+        }
+    }
+
+    /** One sphere; lift is its focus, 0 at rest to 1 focused (beyond 1 while the overshoot plays). */
+    private void drawSphere(Canvas canvas, int i, float lift) {
+        int[] rc = cell(i);
+        float cx = centerX(rc[0], rc[1]), cy = centerY(rc[0]) - px(5) * lift;
+        float s = 1f + 0.14f * lift;
+        Bitmap[] b = layers.get(i);
+        if (b == null) layers.set(i, b = makeLayers(entries.get(i)));
+        canvas.save();
+        canvas.scale(s, s, cx, cy);
+        paint.setShader(null);
+        paint.setColor(Color.WHITE);
+        paint.setAlpha(Math.round(255 * Math.min(1f, 0.7f + 0.3f * lift)));
+        float pad = (shadow.getWidth() - d) / 2f;
+        canvas.drawBitmap(shadow, cx - d / 2f - pad, cy - d / 2f - pad + px(4) + px(4) * lift, paint);
+        paint.setAlpha(255);
+        canvas.drawBitmap(b[0], cx - d / 2f, cy - d / 2f, paint);
+        if (b[1] != null) {
+            canvas.drawBitmap(b[1], cx - d / 2f + px(3) * dirX * lift * (i == focus ? 1 : 0),
+                    cy - d / 2f + (px(3) * dirY - px(2)) * lift * (i == focus ? 1 : 0), paint);
+        }
+        canvas.drawBitmap(gloss, cx - d / 2f, cy - d / 2f, paint);
+        if (lift > 0.01f) {
+            // Focus: a soft halo around the sphere.
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(px(2.5f));
+            paint.setColor(light ? 0xB3FFFFFF : 0x29FFFFFF);
+            paint.setAlpha(Math.round(Math.min(1f, lift) * Color.alpha(paint.getColor())));
+            canvas.drawCircle(cx, cy, d / 2f + px(2.5f), paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        canvas.restore();
+        boolean on = i == focus && hasFocus();
+        label.setColor(light ? (on ? 0xFF000000 : 0xBF000000) : (on ? Color.WHITE : 0xD1FFFFFF));
+        label.setShadowLayer(px(3), 0, px(1), light ? 0xB3FFFFFF : 0x8C000000);
+        label.setFakeBoldText(on);
+        CharSequence text = TextUtils.ellipsize(entries.get(i).label, label, d + gap * 0.8f, TextUtils.TruncateAt.END);
+        canvas.drawText(text, 0, text.length(), cx, centerY(rc[0]) + d / 2f + px(10) * (1 + 0.14f * lift) + label.getTextSize(), label);
+    }
+
+    /** The shadow under every sphere and the gloss over it: a highlight from the top and a fine bright rim. */
+    private void makeShared() {
+        int pad = px(14);
+        shadow = Bitmap.createBitmap(d + 2 * pad, d + 2 * pad, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(light ? 0x332A3550 : 0x66000000);
+        p.setShadowLayer(px(10), 0, 0, light ? 0x402A3550 : 0x8C000000);
+        new Canvas(shadow).drawCircle(pad + d / 2f, pad + d / 2f, d / 2f - px(2), p);
+        gloss = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(gloss);
+        p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(d / 2f, -d * 0.1f, d * 0.75f, new int[] {0x80FFFFFF, 0x14FFFFFF, 0x00FFFFFF},
+                new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(d / 2f, d / 2f, d / 2f, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, density));
+        p.setShader(new LinearGradient(0, 0, 0, d, 0x80FFFFFF, 0x26FFFFFF, Shader.TileMode.CLAMP));
+        c.drawCircle(d / 2f, d / 2f, d / 2f - density / 2f, p);
+    }
+
+    /** {disc, foreground}: an adaptive icon's two layers, or a disc of the icon's colour with the icon on it. */
+    private Bitmap[] makeLayers(AppAdapter.Entry e) {
+        // The app's own icon first, round by nature; the TV banner only when it has none.
+        Drawable icon = e.icon != null ? e.icon : appIcon(e.pkg);
+        if (icon instanceof AdaptiveIconDrawable) {
+            AdaptiveIconDrawable adaptive = (AdaptiveIconDrawable) icon;
+            Bitmap disc = darkIcons || adaptive.getBackground() == null ? plainDisc(0xFF2A2A2E)
+                    : masked(adaptive.getBackground(), -d / 4, d * 3 / 2);
+            Bitmap fg = adaptive.getForeground() == null ? null : masked(adaptive.getForeground(), -d / 4, d * 3 / 2);
+            return new Bitmap[] {disc, fg};
+        }
+        Drawable art = icon != null ? icon : e.banner;
+        int color = art == null ? 0xFF3A3A42 : mainColour(art);
+        Bitmap disc = plainDisc(darkIcons ? 0xFF2A2A2E : color);
+        if (art == null) return new Bitmap[] {disc, null};
+        if (icon != null && squareIcon(icon)) {
+            // A square icon painted edge to edge: it fills the sphere, cut round, instead of floating as a tile.
+            return new Bitmap[] {masked(icon, -d / 20, d * 11 / 10), null};
+        }
+        Bitmap fg = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        int w = art.getIntrinsicWidth(), h = art.getIntrinsicHeight();
+        if (icon != null || w <= 0 || h <= 0) {
+            int size = Math.round(d * 0.6f);
+            art.setBounds((d - size) / 2, (d - size) / 2, (d + size) / 2, (d + size) / 2);
+        } else {
+            // A banner only: its width at 80% of the sphere, which keeps its corners inside the circle.
+            int bw = Math.round(d * 0.8f), bh = Math.min(Math.round(bw * h / (float) w), Math.round(d * 0.45f));
+            art.setBounds((d - bw) / 2, (d - bh) / 2, (d + bw) / 2, (d + bh) / 2);
+        }
+        art.draw(new Canvas(fg));
+        return new Bitmap[] {disc, fg};
+    }
+
+    private Drawable appIcon(String pkg) {
+        try {
+            android.content.pm.ApplicationInfo info = getContext().getPackageManager().getApplicationInfo(pkg, 0);
+            return info.icon != 0 ? getContext().getPackageManager().getApplicationIcon(info) : null;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return null;
+        }
+    }
+
+    /** A drawable drawn at offset with size, then cut to the sphere's circle with smooth edges. */
+    private Bitmap masked(Drawable layer, int offset, int size) {
+        Bitmap square = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        Rect keep = new Rect(layer.getBounds());
+        layer.setBounds(offset, offset, offset + size, offset + size);
+        layer.draw(new Canvas(square));
+        layer.setBounds(keep);
+        Bitmap round = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        new Canvas(round).drawCircle(d / 2f, d / 2f, d / 2f, p);
+        square.recycle();
+        return round;
+    }
+
+    /** A disc in this colour, a touch lighter at the top. */
+    private Bitmap plainDisc(int color) {
+        Bitmap disc = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(d / 2f, d * 0.28f, d * 0.75f, lighter(color), color, Shader.TileMode.CLAMP));
+        new Canvas(disc).drawCircle(d / 2f, d / 2f, d / 2f, p);
+        return disc;
+    }
+
+    private static int lighter(int color) {
+        int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
+        return Color.rgb(r + (255 - r) / 5, g + (255 - g) / 5, b + (255 - b) / 5);
+    }
+
+    /** True when the icon's four corners are opaque: a square painted to its edges. */
+    private static boolean squareIcon(Drawable icon) {
+        Bitmap small = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+        Rect keep = new Rect(icon.getBounds());
+        icon.setBounds(0, 0, 16, 16);
+        icon.draw(new Canvas(small));
+        icon.setBounds(keep);
+        boolean square = Color.alpha(small.getPixel(1, 1)) > 200 && Color.alpha(small.getPixel(14, 1)) > 200
+                && Color.alpha(small.getPixel(1, 14)) > 200 && Color.alpha(small.getPixel(14, 14)) > 200;
+        small.recycle();
+        return square;
+    }
+
+    /** The art's average colour, from an 8 by 8 copy, ignoring transparent pixels. */
+    private static int mainColour(Drawable art) {
+        Bitmap small = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        Rect keep = new Rect(art.getBounds());
+        art.setBounds(0, 0, 8, 8);
+        art.draw(new Canvas(small));
+        art.setBounds(keep);
+        long r = 0, g = 0, b = 0, n = 0;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int c = small.getPixel(x, y);
+                if (Color.alpha(c) < 128) continue;
+                r += Color.red(c);
+                g += Color.green(c);
+                b += Color.blue(c);
+                n++;
+            }
+        }
+        small.recycle();
+        return n == 0 ? 0xFF3A3A42 : Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
+    }
+
+    // ---- the sidebar ---------------------------------------------------------------------------
+
+    /**
+     * Home's apps as spheres, with the sidebar at the left edge: a glass capsule of Apps, Sources and Wallpapers whose
+     * names show while it has the focus. Its corners are concentric with the focused item's (item radius plus padding
+     * plus edge), so open it is a rounded rectangle, closed a perfect capsule.
+     */
+    static SphereGrid attach(FrameLayout root, int index, int topDp, String density, boolean light, boolean darkIcons,
+                             boolean reducedMotion, Listener listener) {
+        Context ctx = root.getContext();
+        float dp = ctx.getResources().getDisplayMetrics().density;
+        FrameLayout home = new FrameLayout(ctx);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        lp.topMargin = Math.round(topDp * dp);
+        root.addView(home, index, lp);
+        View anchor = new View(ctx);
+        home.addView(anchor, new FrameLayout.LayoutParams(Math.round(dp), Math.round(dp)));
+        SphereGrid grid = new SphereGrid(ctx, density, light, darkIcons, reducedMotion, listener, anchor);
+        grid.setId(View.generateViewId());
+        home.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(6 * dp), edge = Math.max(1, Math.round(dp)), item = Math.round(40 * dp);
+        bar.setPadding(pad + edge, pad + edge, pad + edge, pad + edge);
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                light ? new int[] {0xD9FFFFFF, 0xB8F4F4F8} : new int[] {0x52FFFFFF, 0x24FFFFFF});
+        glass.setCornerRadius(item / 2f + pad + edge);
+        glass.setStroke(edge, light ? 0xE6FFFFFF : 0x4DFFFFFF);
+        bar.setBackground(glass);
+        bar.setElevation(8 * dp);
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
+        barLp.setMarginStart(Math.round(16 * dp));
+        barLp.bottomMargin = Math.round(topDp * dp / 2);
+        home.addView(bar, barLp);
+
+        int[] icons = {R.drawable.ic_cc_launcher, R.drawable.ic_cc_input, R.drawable.ic_cc_picture};
+        int[] names = {R.string.sidebar_apps, R.string.cc_inputs, R.string.sidebar_wallpapers};
+        TextView[] items = new TextView[3];
+        View.OnFocusChangeListener open = (v, has) -> {
+            boolean any = false;
+            for (TextView t : items) any |= t.hasFocus();
+            for (int i = 0; i < items.length; i++) {
+                items[i].setText(any ? ctx.getString(names[i]) : "");
+                items[i].setCompoundDrawablePadding(any ? Math.round(10 * dp) : 0);
+                items[i].setWidth(any ? Math.round(150 * dp) : item);
+            }
+        };
+        for (int i = 0; i < 3; i++) {
+            TextView t = new TextView(ctx);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setPadding(Math.round(9 * dp), 0, Math.round(9 * dp), 0);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setTypeface(UiFont.get(ctx, R.string.font_medium));
+            ColorStateList ink = new ColorStateList(new int[][] {{android.R.attr.state_focused}, {}},
+                    light ? new int[] {Color.WHITE, 0xC7000000} : new int[] {0xFF111114, 0xD1FFFFFF});
+            t.setTextColor(ink);
+            Drawable glyph = ctx.getDrawable(icons[i]).mutate();
+            glyph.setBounds(0, 0, Math.round(22 * dp), Math.round(22 * dp));
+            t.setCompoundDrawablesRelative(glyph, null, null, null);
+            t.setCompoundDrawableTintList(ink);
+            StateListDrawable bg = new StateListDrawable();
+            GradientDrawable on = new GradientDrawable();
+            on.setColor(light ? 0xFF1D1D1F : Color.WHITE);
+            on.setCornerRadius(item / 2f);
+            bg.addState(new int[] {android.R.attr.state_focused}, on);
+            if (i == 0) {
+                // Apps is the page on screen.
+                GradientDrawable here = new GradientDrawable();
+                here.setColor(light ? 0x14000000 : 0x2EFFFFFF);
+                here.setCornerRadius(item / 2f);
+                bg.addState(new int[0], here);
+            }
+            t.setBackground(bg);
+            t.setFocusable(true);
+            t.setId(View.generateViewId());
+            // The sidebar overlaps the spheres' view, so the way back is named instead of searched for.
+            t.setNextFocusRightId(grid.getId());
+            t.setContentDescription(ctx.getString(names[i]));
+            t.setOnFocusChangeListener(open);
+            final int which = i;
+            t.setOnClickListener(v -> {
+                if (which == 0) grid.requestFocus();
+                else listener.onSidebar(which, v);
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(item, item);
+            if (i > 0) p.topMargin = Math.round(5 * dp);
+            p.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            t.setWidth(item);
+            bar.addView(t, p);
+            items[i] = t;
+        }
+        grid.setNextFocusLeftId(items[0].getId());
+        return grid;
+    }
+}

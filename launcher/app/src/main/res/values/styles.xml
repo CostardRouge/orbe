@@ -53,4 +53,26 @@
         <item name="android:layout_marginEnd">10dp</item>
         <item name="android:gravity">center</item>
     </style>
+
+    <!-- Control Center (settings_key_panel): a floating window at the right edge that slides down and fades in,
+         then back up and out. Translucent so the app behind keeps playing. -->
+    <style name="Theme.ControlCenter" parent="android:Theme.Translucent.NoTitleBar.Fullscreen">
+        <item name="android:windowAnimationStyle">@style/ControlCenterAnimation</item>
+    </style>
+    <!-- The panel opens in a task of its own, so the task transitions carry the animation; the window ones are for
+         firmware that animates a translucent window as a window. What is behind holds still. -->
+    <style name="ControlCenterAnimation">
+        <item name="android:windowEnterAnimation">@anim/cc_enter</item>
+        <item name="android:windowExitAnimation">@anim/cc_exit</item>
+        <item name="android:activityOpenEnterAnimation">@anim/cc_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/cc_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/cc_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/cc_exit</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/cc_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/cc_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/cc_hold</item>
+        <item name="android:taskOpenExitAnimation">@anim/cc_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/cc_hold</item>
+        <item name="android:taskToFrontExitAnimation">@anim/cc_hold</item>
+    </style>
 </resources>

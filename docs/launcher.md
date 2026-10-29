@@ -54,6 +54,11 @@ The launcher's own page has these rows, top to bottom:
 - **Apps per row** 4, 5, 6 or 7; **Rows below dock** 0 to 3, how many rows of tiles stay visible under the
   dock band; **Dock band opacity** 100%, 70%, 50% or 30%. The last two only do anything while the dock is
   its own row (`dock_row`, on by default).
+- **Appearance**: **Dark**, **Light** or **Automatic** (light from sunrise to sunset, or on a schedule set by
+  the theme), for Home, the Control Center and these settings. The Control Center's Light/Dark button switches
+  it too, until the next automatic change.
+- **Home**: **Grid** (the tiles and the dock) or **Spheres**: the apps as round spheres in staggered rows, after
+  visionOS, with a sidebar of Apps, Sources and Wallpaper at the left edge. Hold OK on a sphere for its menu.
 - **Wallpaper**: one picture from the theme's collection (or its `wallpaper.jpg`), **None**, or **Theme
   default**. A pick holds that picture and stops the rotation until you choose Theme default, press
   Follow theme, or push the theme again.
