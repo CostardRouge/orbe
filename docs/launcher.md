@@ -55,7 +55,7 @@ The launcher's own page has these rows, top to bottom:
   dock band; **Dock band opacity** 100%, 70%, 50% or 30%. The last two only do anything while the dock is
   its own row (`dock_row`, on by default).
 - **Home and wallpaper** opens Home settings over Home itself: Home steps back to the left, smaller and still
-  running, as the preview, and the settings come in from the right. On spheres, the sidebar's **Customize** item
+  running, as the preview, over the wallpaper blurred and dimmed, and the settings come in from the right. On spheres, the sidebar's **Customize** item
   opens them too. Every choice of a row is on screen: Left and Right pick and apply it at once, Up and Down
   change rows, Back closes and keeps everything. Three tabs:
   - **Wallpaper**, one at a time: **Photo** (one picture from the theme's collection or its `wallpaper.jpg`,
@@ -66,8 +66,8 @@ The launcher's own page has these rows, top to bottom:
     staggered rows after visionOS, with a sidebar of Apps, Sources and Customize at the left edge; hold OK on
     a sphere for its menu. With spheres, **Size and rows** (Airy 5·4·5, Standard 6·5·6 or Dense 7·6·7·6),
     **Icon background** (Colour, or Dark in the dark appearance) and **App names** (Always, or On focus).
-  - **Appearance**: **Automatic** (light from sunrise to sunset, or on a schedule set by the theme), **Light**
-    or **Dark**, for Home, the Control Center and the settings. The Control Center's Light/Dark button
+  - **Appearance**: **Automatic** (light from sunrise to sunset, or on the theme's schedule: **Switch between
+    them** picks which, and shows today's hours), **Light** or **Dark**, for Home, the Control Center and the settings. The Control Center's Light/Dark button
     switches it too, until the next automatic change.
 - **Animations** on or off, and **Advanced effects** (tile lift, icon zoom and smooth ambient-colour
   transitions; they may use more memory) once animations are on.

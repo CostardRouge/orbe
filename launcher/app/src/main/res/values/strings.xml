@@ -250,5 +250,13 @@
         <item>Dense</item>
         <item>Always</item>
         <item>On focus</item>
+        <item>Home settings</item>
+        <item>Back keeps everything</item>
+        <item>Dark icons only show in the dark appearance.</item>
+        <item>%d spheres per page.</item>
+        <item>Switch between them</item>
+        <item>At sunrise and sunset</item>
+        <item>At set times</item>
+        <item>Light from %1$s to %2$s today.</item>
     </string-array>
 </resources>

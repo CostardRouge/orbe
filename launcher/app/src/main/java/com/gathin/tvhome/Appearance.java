@@ -27,6 +27,8 @@ final class Appearance {
     static final String SCHEDULE = "schedule";
     /** Launcher settings' choice, in Config.SETTINGS_NAME. */
     static final String KEY = "appearance";
+    /** Home settings' choice for auto: sun or schedule, over config.xml's and the theme's appearance_auto. */
+    static final String AUTO_KEY = "appearance_auto";
     /** Text and icons in the light appearance. */
     static final int INK = 0xFF111114;
 

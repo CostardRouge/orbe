@@ -310,7 +310,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private SphereGrid spheres;
     /** Launcher settings' or the Control Center's appearance choice, followed while Home is behind them. */
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceWatch = (prefs, key) -> {
-        if (Appearance.KEY.equals(key) && looks != null && Appearance.light(this, looks) != light) recreate();
+        if (Appearance.AUTO_KEY.equals(key) && looks != null) looks = Config.load(this);
+        if ((Appearance.KEY.equals(key) || Appearance.AUTO_KEY.equals(key)) && looks != null
+                && Appearance.light(this, looks) != light) recreate();
     };
     private boolean spheresFocused;
     /** The sidebar's Sources item, when it asked for the Inputs panel: the panel opens beside it. */
@@ -1001,12 +1003,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         if (openPopup != null) openPopup.dismiss();
         sheetFromBar = at[2] == 1;
         sheet = new HomeSheet(this, light, reducedMotion);
-        content().setBackgroundColor(light ? 0xFFD5D8E0 : 0xFF050507);
+        content().setBackground(HomeSheet.behind(root, light));
         content().addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         sheetFocusability = root.getDescendantFocusability();
         root.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        float scale = 0.54f, radius = 24 * density / scale;
+        // The design's numbers are in 1280-wide units.
+        float unit = getResources().getDisplayMetrics().widthPixels / 1280f, scale = HomeSheet.HOME_SCALE;
+        float radius = HomeSheet.HOME_RADIUS * unit;
         root.setPivotX(0f);
         root.setPivotY(0f);
         root.setOutlineProvider(new ViewOutlineProvider() {
@@ -1016,9 +1020,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             }
         });
         root.setClipToOutline(true);
+        // A thin light edge and a deep shadow, so the preview stands off the blurred page.
+        GradientDrawable edge = new GradientDrawable();
+        edge.setCornerRadius(radius);
+        edge.setStroke(Math.round(3 * unit), 0x2EFFFFFF);
+        root.setForeground(edge);
+        root.setTranslationZ(40 * unit);
         sheet.open(at[0], at[1], animate);
-        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
-        stepBack(scale, w * 0.028f, h * (1 - scale) / 2, animate, null);
+        stepBack(scale, HomeSheet.HOME_X * unit, HomeSheet.HOME_Y * unit, animate, null);
     }
 
     private void stepBack(float scale, float x, float y, boolean animate, Runnable end) {
@@ -1046,6 +1055,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             content().removeView(closing);
             content().setBackground(null);
             root.setClipToOutline(false);
+            root.setForeground(null);
+            root.setTranslationZ(0f);
             root.setDescendantFocusability(sheetFocusability);
             if (spheres != null && sheetFromBar) spheres.focusBar(2);
             else focusTile(lastFocused);
@@ -1083,6 +1094,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         if (resumed) wallpaperPlayer.start();
         if (spheres != null) sphereBackdrop(cfg);
         backdrop.setSpec(cfg.backdrop, reducedMotion);
+        // The blurred page behind follows the new wallpaper once it has drawn.
+        root.postDelayed(() -> {
+            if (sheet != null) content().setBackground(HomeSheet.behind(root, light));
+        }, 300);
     }
 
     /**

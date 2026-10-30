@@ -670,7 +670,7 @@ final class Config {
             appearanceDarkAt = string(json, "appearance_dark_at", appearanceDarkAt);
         }
         appearanceMode = Appearance.mode(appearanceMode);
-        appearanceAuto = appearanceAuto.trim();
+        appearanceAuto = choices.getString(Appearance.AUTO_KEY, appearanceAuto).trim();
         boolean light = Appearance.light(ctx, appearanceMode, appearanceAuto, appearanceLightAt, appearanceDarkAt);
         File wallpaper = dir != null ? new File(dir, WALLPAPER_NAME) : null;
         if (wallpaper != null && !(wallpaper.isFile() && wallpaper.length() > 0)) wallpaper = null;

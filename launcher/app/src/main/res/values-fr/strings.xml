@@ -190,5 +190,13 @@
         <item>Dense</item>
         <item>Toujours</item>
         <item>Au focus</item>
+        <item>Réglages de l\'accueil</item>
+        <item>Retour garde tout</item>
+        <item>Les icônes sombres ne servent qu\'en apparence sombre.</item>
+        <item>%d sphères par page.</item>
+        <item>Passer de l\'un à l\'autre</item>
+        <item>Au lever et coucher du soleil</item>
+        <item>À heure fixe</item>
+        <item>Aujourd\'hui : clair de %1$s à %2$s.</item>
     </string-array>
 </resources>

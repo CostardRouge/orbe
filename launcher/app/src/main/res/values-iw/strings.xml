@@ -200,5 +200,13 @@
         <item>צפוף</item>
         <item>תמיד</item>
         <item>במיקוד</item>
+        <item>הגדרות מסך הבית</item>
+        <item>חזרה שומרת הכול</item>
+        <item>סמלים כהים מוצגים רק במראה הכהה.</item>
+        <item>%d כדורים בעמוד.</item>
+        <item>מעבר ביניהם</item>
+        <item>בזריחה ובשקיעה</item>
+        <item>בשעות קבועות</item>
+        <item>היום: בהיר מ-%1$s עד %2$s.</item>
     </string-array>
 </resources>
