@@ -140,7 +140,7 @@ public class Backdrop extends View {
             if (colourIndex >= 0) colors = new int[] {LIGHT_COLOURS[colourIndex], LIGHT_COLOURS[colourIndex]};
         }
 
-        /** The Wallpaper page's choice (WallpaperActivity): colour, gradient or animation, from its saved indexes. */
+        /** Home settings' wallpaper choice (HomeSheet): colour, gradient or animation, from its saved indexes. */
         void choose(String style, SharedPreferences p) {
             type = style;
             paletteIndex = pick(p, "bg_palette", PALETTES.length, 0);
@@ -188,7 +188,7 @@ public class Backdrop extends View {
             {0xFF0D0F12, 0xFF222A33, 0xFF5A6B7D, 0xFF9FB3C8},
             {0xFF1B1433, 0xFF8E7CC3, 0xFFF7B7D2, 0xFFC9A7FF},
     };
-    /** The Wallpaper page's choices, in the order its rows go through them. */
+    /** Home settings' wallpaper choices, in the order of its rows. */
     static final String[] STYLES = {"photo", "color", "gradient", "animated"};
     static final String[] SHAPES = {"linear", "radial", "conic"};
     static final int[] ANGLES = {135, 180, 90, 45};

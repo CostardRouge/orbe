@@ -34,7 +34,6 @@
     <string name="dock_opacity_label">Dekking van de dockbalk</string>
     <string name="rows_below_dock_label">Rijen onder het dock</string>
     <string name="wallpaper_label">Achtergrond</string>
-    <string name="wallpaper_state">Achtergrond: %1$s</string>
     <string name="wallpaper_none">Geen</string>
     <string name="wallpaper_theme_default">Standaard van het thema</string>
     <string name="animations_state">Animaties: %1$s</string>

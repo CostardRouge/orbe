@@ -53,17 +53,13 @@
     <string name="rows_below_dock_label">Rows below dock</string>
     <string name="dock_opacity_label">Dock band opacity</string>
     <string name="wallpaper_label">Wallpaper</string>
-    <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="appearance_state">Appearance: %1$s</string>
     <string name="appearance_dark">Dark</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_auto_label">Automatic</string>
     <string name="sidebar_apps">Apps</string>
-    <string name="sidebar_wallpapers">Wallpaper</string>
-    <string name="home_layout_state">Home: %1$s</string>
     <string name="home_layout_grid">Grid</string>
     <string name="home_layout_spheres">Spheres</string>
-    <string name="wp_row">%1$s: %2$s</string>
     <string name="wp_style">Style</string>
     <string name="wp_palette">Palette</string>
     <string name="wp_shape">Shape</string>
@@ -239,4 +235,20 @@
     <string name="cc_addon_install">Install</string>
     <string name="cc_external">External speaker</string>
     <string name="cc_volume_value" translatable="false">%1$d / %2$d</string>
+    <string name="sidebar_settings">Customize</string>
+    <string name="home_sheet_row">Home and wallpaper</string>
+    <!-- Home settings (HomeSheet): Appearance, Layout, Size and rows, Icon background, App names, the reset button, the three sizes, Always, On focus. -->
+    <string-array name="sheet_words">
+        <item>Appearance</item>
+        <item>Layout</item>
+        <item>Size and rows</item>
+        <item>Icon background</item>
+        <item>App names</item>
+        <item>Back to the theme\'s wallpaper</item>
+        <item>Airy</item>
+        <item>Standard</item>
+        <item>Dense</item>
+        <item>Always</item>
+        <item>On focus</item>
+    </string-array>
 </resources>

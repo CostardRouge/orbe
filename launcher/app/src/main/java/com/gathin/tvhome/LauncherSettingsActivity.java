@@ -32,11 +32,6 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] rowChoices = new TextView[4];
     private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
-    private TextView appearanceChoice;
-    private TextView homeLayoutChoice;
-    private String homeLayout;
-    /** config.xml's or the theme's appearance, under Launcher settings' choice. */
-    private String configAppearance;
     private TextView wallpaperChoice;
     private TextView animationsChoice;
     private TextView advancedChoice;
@@ -111,27 +106,13 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(rowChoices);
             reverseRow(dockChoices);
         }
-        appearanceChoice = findViewById(R.id.appearanceChoice);
-        configAppearance = config.appearanceMode;
-        appearanceChoice.setOnClickListener(v -> {
-            // Dark, light, automatic, and round again.
-            String mode = Appearance.chosenMode(this, configAppearance);
-            String next = Appearance.DARK.equals(mode) ? Appearance.LIGHT : Appearance.LIGHT.equals(mode) ? Appearance.AUTO : Appearance.DARK;
-            choices.edit().putString(Appearance.KEY, next).apply();
-            changed();
-            refresh();
-        });
-        homeLayout = config.homeLayout;
-        homeLayoutChoice = findViewById(R.id.homeLayoutChoice);
-        homeLayoutChoice.setOnClickListener(v -> {
-            homeLayout = "spheres".equals(homeLayout) ? "grid" : "spheres";
-            choices.edit().putString(Config.HOME_LAYOUT_KEY, homeLayout).apply();
-            changed();
-            refresh();
-        });
         if (config.light) lighten(findViewById(android.R.id.content));
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
-        wallpaperChoice.setOnClickListener(v -> startActivity(new Intent(this, WallpaperActivity.class)));
+        // Home settings open over Home itself, which is their preview.
+        wallpaperChoice.setOnClickListener(v -> {
+            startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_HOME_SHEET, true));
+            finish();
+        });
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -312,19 +293,7 @@ public final class LauncherSettingsActivity extends Activity {
                 getString(advancedEffects ? R.string.on : R.string.off)));
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
-        String mode = Appearance.chosenMode(this, configAppearance);
-        appearanceChoice.setText(getString(R.string.appearance_state, getString(Appearance.LIGHT.equals(mode)
-                ? R.string.appearance_light : Appearance.AUTO.equals(mode) ? R.string.appearance_auto_label : R.string.appearance_dark)));
-        homeLayoutChoice.setText(getString(R.string.home_layout_state, getString("spheres".equals(homeLayout)
-                ? R.string.home_layout_spheres : R.string.home_layout_grid)));
-        String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        String style = choices.getString(Config.BG_STYLE_KEY, "photo");
-        int styleIndex = java.util.Arrays.asList(Backdrop.STYLES).indexOf(style);
-        wallpaperChoice.setText(getString(R.string.wallpaper_state, styleIndex > 0
-                ? getResources().getStringArray(R.array.wp_styles)[styleIndex]
-                : "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
-                        : wallpaperCurrent != null ? wallpaperCurrent
-                        : getString(R.string.wallpaper_theme_default)));
+        wallpaperChoice.setText(getString(R.string.home_sheet_row));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
     }

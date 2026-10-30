@@ -166,6 +166,14 @@ final class WallpaperPlayer {
         decoder.shutdownNow();
     }
 
+    /** Off the screen for good: Home settings chose another wallpaper, and a new player shows it. */
+    void remove() {
+        close();
+        root.removeView(image);
+        if (caption != null) root.removeView(caption);
+        if (current != null) image.postDelayed(current::recycle, 500);
+    }
+
     void update() {
         if (!active || closed || loading || files.isEmpty()) return;
         String previous = preferences.getString("image", "");

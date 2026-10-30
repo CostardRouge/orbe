@@ -21,6 +21,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
@@ -58,6 +59,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.SoundEffectConstants;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.AnimationUtils;
@@ -104,6 +106,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private static final int LAUNCHER_SETTINGS_REQUEST = 42;
     /** Sent by QuickSettingsActivity: open Launcher settings from here so Home rebuilds when they close. */
     static final String ACTION_LAUNCHER_SETTINGS = "com.gathin.tvhome.action.LAUNCHER_SETTINGS";
+    /** Launcher settings' Home and wallpaper row: open Home settings over Home. */
+    static final String EXTRA_HOME_SHEET = "com.gathin.tvhome.extra.HOME_SHEET";
+    private static final String SHEET_STATE = "home_sheet";
     /** The system input switcher, forwarded here by InputsRequestActivity while handle_view_inputs is on. */
     static final String ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS";
     /** Tiles per row and dock slots (res/values/config.xml, columns). Set in onCreate. */
@@ -310,6 +315,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     private boolean spheresFocused;
     /** The sidebar's Sources item, when it asked for the Inputs panel: the panel opens beside it. */
     private View inputsSideAnchor;
+    /** Home settings, while open; Home steps back behind them. */
+    private HomeSheet sheet;
+    /** {tab, row, from the sidebar} to open them at on the next resume (after a rebuild, or from Launcher settings). */
+    private int[] pendingSheet;
+    private boolean sheetAnimate, sheetFromBar;
+    private int sheetFocusability;
     /** Rebuild the tiles on the way back to Home only when apps changed meanwhile (TileRefresh). */
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
@@ -485,7 +496,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
 
         root = findViewById(R.id.root);
         // Light, the default black behind everything becomes a pale grey; a theme's own colour is kept.
-        root.setBackgroundColor(light && cfg.backgroundColor == 0xFF000000 ? 0xFFE9EBF0 : cfg.backgroundColor);
+        rootBackground(cfg);
         // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
@@ -675,15 +686,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             View top = grid;
             while (top.getParent() != root) top = (View) top.getParent();
             spheres = SphereGrid.attach(root, root.indexOfChild(top), 118, cfg.sphereDensity, cfg.light,
-                    cfg.darkIcons, reducedMotion, this);
-            if (!cfg.backdrop.on() && cfg.wallpapers.isEmpty()) {
-                // Spheres float on something: without a wallpaper or a theme background, a soft radial gradient.
-                cfg.backdrop.type = "gradient";
-                cfg.backdrop.shape = "radial";
-                cfg.backdrop.originX = 0.5f;
-                cfg.backdrop.originY = 0.3f;
-                backdrop.setSpec(cfg.backdrop, reducedMotion);
-            }
+                    cfg.darkIcons, cfg.sphereNamesOnFocus, reducedMotion, this);
+            if (sphereBackdrop(cfg)) backdrop.setSpec(cfg.backdrop, reducedMotion);
         }
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -961,6 +965,124 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent())) openInputsIfAsked(getIntent());
         if (light) Appearance.ink(root);
+        if (savedInstanceState != null) pendingSheet = savedInstanceState.getIntArray(SHEET_STATE);
+    }
+
+    /** Light, the default black behind everything becomes a pale grey; a theme's own colour is kept. */
+    private void rootBackground(Config cfg) {
+        root.setBackgroundColor(light && cfg.backgroundColor == 0xFF000000 ? 0xFFE9EBF0 : cfg.backgroundColor);
+    }
+
+    /** Spheres float on something: without a wallpaper or a theme background, a soft radial gradient. */
+    private static boolean sphereBackdrop(Config cfg) {
+        if (cfg.backdrop.on() || !cfg.wallpapers.isEmpty()) return false;
+        cfg.backdrop.type = "gradient";
+        cfg.backdrop.shape = "radial";
+        cfg.backdrop.originX = 0.5f;
+        cfg.backdrop.originY = 0.3f;
+        return true;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        // Home settings stay open, where they were, across a rebuild (another layout, light or dark).
+        int[] at = pendingSheet;
+        if (sheet != null) at = new int[] {sheet.state()[0], sheet.state()[1], sheetFromBar ? 1 : 0};
+        if (at != null) out.putIntArray(SHEET_STATE, at);
+    }
+
+    /**
+     * Home settings: Home steps back to the left at 54 %, with rounded corners, and keeps running as their preview
+     * while the sheet comes in from the right. Home's own views take no focus until the sheet closes.
+     */
+    private void openSheet(int[] at, boolean animate) {
+        if (sheet != null || isFinishing()) return;
+        if (openPopup != null) openPopup.dismiss();
+        sheetFromBar = at[2] == 1;
+        sheet = new HomeSheet(this, light, reducedMotion);
+        content().setBackgroundColor(light ? 0xFFD5D8E0 : 0xFF050507);
+        content().addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        sheetFocusability = root.getDescendantFocusability();
+        root.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        float scale = 0.54f, radius = 24 * density / scale;
+        root.setPivotX(0f);
+        root.setPivotY(0f);
+        root.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline outline) {
+                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
+            }
+        });
+        root.setClipToOutline(true);
+        sheet.open(at[0], at[1], animate);
+        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
+        stepBack(scale, w * 0.028f, h * (1 - scale) / 2, animate, null);
+    }
+
+    private void stepBack(float scale, float x, float y, boolean animate, Runnable end) {
+        root.animate().cancel();
+        if (!animate || reducedMotion) {
+            root.setScaleX(scale);
+            root.setScaleY(scale);
+            root.setTranslationX(x);
+            root.setTranslationY(y);
+            if (end != null) end.run();
+            return;
+        }
+        android.view.ViewPropertyAnimator a = root.animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y)
+                .setDuration(450).setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
+        if (end != null) a.withEndAction(end);
+        a.start();
+    }
+
+    /** Back keeps every choice; Home takes the screen again, and the focus goes back where the sheet was opened. */
+    void closeSheet(boolean animate) {
+        HomeSheet closing = sheet;
+        if (closing == null) return;
+        sheet = null;
+        Runnable done = () -> {
+            content().removeView(closing);
+            content().setBackground(null);
+            root.setClipToOutline(false);
+            root.setDescendantFocusability(sheetFocusability);
+            if (spheres != null && sheetFromBar) spheres.focusBar(2);
+            else focusTile(lastFocused);
+        };
+        if (animate) closing.close();
+        stepBack(1f, 0f, 0f, animate, done);
+    }
+
+    private FrameLayout content() {
+        return findViewById(android.R.id.content);
+    }
+
+    /** A choice in Home settings: drawn on Home at once, so onResume has nothing left to rebuild. */
+    void onSheetChanged(int what) {
+        settingsRevision = settingsRevision();
+        if (what == HomeSheet.REBUILD) {
+            recreate();
+            return;
+        }
+        if (what == HomeSheet.NOTHING) return;
+        Config cfg = Config.load(this);
+        if (what == HomeSheet.SPHERES) {
+            if (spheres == null) return;
+            View old = (View) spheres.getParent();
+            int at = root.indexOfChild(old);
+            root.removeView(old);
+            spheres = SphereGrid.attach(root, at, 118, cfg.sphereDensity, light, cfg.darkIcons, cfg.sphereNamesOnFocus,
+                    reducedMotion, this);
+            spheres.setEntries(adapter);
+            return;
+        }
+        wallpaperPlayer.remove();
+        rootBackground(cfg);
+        wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        if (resumed) wallpaperPlayer.start();
+        if (spheres != null) sphereBackdrop(cfg);
+        backdrop.setSpec(cfg.backdrop, reducedMotion);
     }
 
     /**
@@ -1028,6 +1150,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // Home pressed with Home settings open: they close, keeping every choice.
+        if (sheet != null) closeSheet(false);
+        if (intent != null && intent.getBooleanExtra(EXTRA_HOME_SHEET, false)) {
+            pendingSheet = new int[] {0, 0, 0};
+            sheetAnimate = true;
+            return;
+        }
         if (openLauncherSettingsIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
         if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
@@ -1079,6 +1208,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         if (Config.settingsChanged(settingsRevision, settingsRevision())) {
             recreate();
             return;
+        }
+        if (pendingSheet != null) {
+            int[] at = pendingSheet;
+            pendingSheet = null;
+            openSheet(at, sheetAnimate);
+            sheetAnimate = false;
         }
         restartIdleClock();
         promptsPaused = false;
@@ -1402,6 +1537,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     public boolean dispatchKeyEvent(KeyEvent event) {
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window.
         if (event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()), null)) return true;
+        if (sheet != null) return super.dispatchKeyEvent(event);
         if (handleSettingsKey(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -3599,8 +3735,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             inputsSideAnchor = anchor;
             showInputs();
             inputsSideAnchor = null;
+            // Back from the list, or an input chosen: the sidebar stays on Sources.
+            PopupWindow inputs = openPopup;
+            if (inputs != null) inputs.setOnDismissListener(() -> {
+                if (openPopup == inputs) openPopup = null;
+                if (spheres != null) spheres.focusBar(1);
+            });
         } else {
-            startActivity(new Intent(this, WallpaperActivity.class));
+            openSheet(new int[] {0, 0, 1}, true);
         }
     }
 

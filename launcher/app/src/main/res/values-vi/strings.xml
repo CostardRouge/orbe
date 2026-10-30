@@ -83,7 +83,6 @@
     <string name="stats_storage">Còn trống %1$s</string>
     <string name="rows_below_dock_label">Số hàng dưới dock</string>
     <string name="wallpaper_label">Hình nền</string>
-    <string name="wallpaper_state">Hình nền: %1$s</string>
     <string name="wallpaper_none">Không có</string>
     <string name="wallpaper_theme_default">Theo theme</string>
     <string name="reorder">Sắp xếp ứng dụng</string>

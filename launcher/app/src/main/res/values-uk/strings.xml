@@ -50,7 +50,6 @@
     <string name="columns_label">Застосунків у рядку</string>
     <string name="rows_below_dock_label">Рядків під доком</string>
     <string name="wallpaper_label">Шпалери</string>
-    <string name="wallpaper_state">Шпалери: %1$s</string>
     <string name="wallpaper_none">Немає</string>
     <string name="wallpaper_theme_default">Як у темі</string>
     <string name="animations_state">Анімації: %1$s</string>

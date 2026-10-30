@@ -54,15 +54,21 @@ The launcher's own page has these rows, top to bottom:
 - **Apps per row** 4, 5, 6 or 7; **Rows below dock** 0 to 3, how many rows of tiles stay visible under the
   dock band; **Dock band opacity** 100%, 70%, 50% or 30%. The last two only do anything while the dock is
   its own row (`dock_row`, on by default).
-- **Appearance**: **Dark**, **Light** or **Automatic** (light from sunrise to sunset, or on a schedule set by
-  the theme), for Home, the Control Center and these settings. The Control Center's Light/Dark button switches
-  it too, until the next automatic change.
-- **Home**: **Grid** (the tiles and the dock) or **Spheres**: the apps as round spheres in staggered rows, after
-  visionOS, with a sidebar of Apps, Sources and Wallpaper at the left edge. Hold OK on a sphere for its menu.
-- **Wallpaper** opens its own page, with a preview of Home's background on the left. One wallpaper at a time:
-  **Photo** (one picture from the theme's collection or its `wallpaper.jpg`, **None**, or **Theme default**),
-  **Colour**, **Gradient** (palette, shape, direction) or **Animated** (animation, palette, speed), each with
-  **Darken**. A pick holds until you choose Theme default, press Follow theme, or push the theme again.
+- **Home and wallpaper** opens Home settings over Home itself: Home steps back to the left, smaller and still
+  running, as the preview, and the settings come in from the right. On spheres, the sidebar's **Customize** item
+  opens them too. Every choice of a row is on screen: Left and Right pick and apply it at once, Up and Down
+  change rows, Back closes and keeps everything. Three tabs:
+  - **Wallpaper**, one at a time: **Photo** (one picture from the theme's collection or its `wallpaper.jpg`,
+    **None**, or **Theme default**), **Colour**, **Gradient** (palette, shape, direction) or **Animated**
+    (animation, palette, speed), each with **Darken**, then **Back to the theme's wallpaper**. A pick holds
+    until you choose that, press Follow theme, or push the theme again.
+  - **Spheres**: **Layout**, **Grid** (the tiles and the dock) or **Spheres**, the apps as round spheres in
+    staggered rows after visionOS, with a sidebar of Apps, Sources and Customize at the left edge; hold OK on
+    a sphere for its menu. With spheres, **Size and rows** (Airy 5·4·5, Standard 6·5·6 or Dense 7·6·7·6),
+    **Icon background** (Colour, or Dark in the dark appearance) and **App names** (Always, or On focus).
+  - **Appearance**: **Automatic** (light from sunrise to sunset, or on a schedule set by the theme), **Light**
+    or **Dark**, for Home, the Control Center and the settings. The Control Center's Light/Dark button
+    switches it too, until the next automatic change.
 - **Animations** on or off, and **Advanced effects** (tile lift, icon zoom and smooth ambient-colour
   transitions; they may use more memory) once animations are on.
 - **Open on start**, only with `open_on_start_choice`: Off, or an app that opens instead of Home the first

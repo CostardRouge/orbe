@@ -60,11 +60,8 @@
     <string name="appearance_light">Clair</string>
     <string name="appearance_auto_label">Automatique</string>
     <string name="sidebar_apps">Applis</string>
-    <string name="sidebar_wallpapers">Fonds</string>
-    <string name="home_layout_state">Accueil : %1$s</string>
     <string name="home_layout_grid">Grille</string>
     <string name="home_layout_spheres">Sphères</string>
-    <string name="wp_row">%1$s : %2$s</string>
     <string name="wp_style">Style</string>
     <string name="wp_palette">Palette</string>
     <string name="wp_shape">Forme</string>
@@ -176,4 +173,22 @@
     <string name="cc_ethernet">Ethernet</string>
     <string name="cc_addon_install">À installer</string>
     <string name="cc_external">Appareil externe</string>
+    <string name="sidebar_settings">Réglages</string>
+    <string name="home_sheet_row">Accueil et fond</string>
+    <string name="wallpaper_label">Fond</string>
+    <string name="wallpaper_none">Aucun</string>
+    <string name="wallpaper_theme_default">Du thème</string>
+    <string-array name="sheet_words">
+        <item>Apparence</item>
+        <item>Disposition</item>
+        <item>Taille et rangées</item>
+        <item>Fond des icônes</item>
+        <item>Noms des applis</item>
+        <item>Revenir au fond du thème</item>
+        <item>Aérée</item>
+        <item>Standard</item>
+        <item>Dense</item>
+        <item>Toujours</item>
+        <item>Au focus</item>
+    </string-array>
 </resources>

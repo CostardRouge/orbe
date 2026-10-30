@@ -117,17 +117,13 @@
     <string name="greeting_with_name">%1$s, %2$s</string>
     <string name="rows_below_dock_label">שורות מתחת לשורת המועדפים</string>
     <string name="wallpaper_label">טפט</string>
-    <string name="wallpaper_state">טפט: %1$s</string>
     <string name="appearance_state">מראה: %1$s</string>
     <string name="appearance_dark">כהה</string>
     <string name="appearance_light">בהיר</string>
     <string name="appearance_auto_label">אוטומטי</string>
     <string name="sidebar_apps">אפליקציות</string>
-    <string name="sidebar_wallpapers">טפטים</string>
-    <string name="home_layout_state">בית: %1$s</string>
     <string name="home_layout_grid">רשת</string>
     <string name="home_layout_spheres">כדורים</string>
-    <string name="wp_row">%1$s: %2$s</string>
     <string name="wp_style">סגנון</string>
     <string name="wp_palette">פלטה</string>
     <string name="wp_shape">צורה</string>
@@ -190,4 +186,19 @@
     <string name="cc_ethernet">Ethernet</string>
     <string name="cc_addon_install">להתקנה</string>
     <string name="cc_external">רמקול חיצוני</string>
+    <string name="sidebar_settings">התאמה אישית</string>
+    <string name="home_sheet_row">מסך הבית והטפט</string>
+    <string-array name="sheet_words">
+        <item>מראה</item>
+        <item>פריסה</item>
+        <item>גודל ושורות</item>
+        <item>רקע הסמלים</item>
+        <item>שמות האפליקציות</item>
+        <item>חזרה לטפט של ערכת הנושא</item>
+        <item>מרווח</item>
+        <item>רגיל</item>
+        <item>צפוף</item>
+        <item>תמיד</item>
+        <item>במיקוד</item>
+    </string-array>
 </resources>

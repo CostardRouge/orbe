@@ -37,7 +37,6 @@
     <string name="rows_below_dock_label">Rader under favoritraden</string>
     <string name="dock_opacity_label">Favoritradens opacitet</string>
     <string name="wallpaper_label">Bakgrundsbild</string>
-    <string name="wallpaper_state">Bakgrundsbild: %1$s</string>
     <string name="wallpaper_none">Ingen</string>
     <string name="wallpaper_theme_default">Temats standard</string>
     <string name="animations_state">Animationer: %1$s</string>

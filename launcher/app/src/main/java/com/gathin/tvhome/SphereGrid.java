@@ -45,12 +45,12 @@ final class SphereGrid extends View {
     interface Listener {
         void onSphereOpen(int position);
         void onSphereLongPress(int position, View anchor);
-        /** The sidebar: 0 apps, 1 sources, 2 wallpapers. */
+        /** The sidebar: 0 apps, 1 sources, 2 Home settings. */
         void onSidebar(int item, View anchor);
     }
 
     // airy, standard, dense: rows per page, diameter and gap in dp.
-    private static final int[][] ROWS = {{5, 4, 5}, {6, 5, 6}, {7, 6, 7, 6}};
+    static final int[][] ROWS = {{5, 4, 5}, {6, 5, 6}, {7, 6, 7, 6}};
     private static final int[] DIAMETER = {87, 75, 63};
     private static final int[] GAP = {47, 38, 30};
     /** Room for the page dots at the bottom; the spheres and the sidebar centre on what is left above. */
@@ -59,7 +59,10 @@ final class SphereGrid extends View {
     private final float density;
     private final int[] rows;
     private final int d, gap, perPage, labelRoom, rowGap;
-    private final boolean light, darkIcons, reducedMotion;
+    private final boolean light, darkIcons, namesOnFocus, reducedMotion;
+    /** The sidebar's items; the last one chosen is where Left from the spheres and Back from its page land. */
+    private TextView[] bar;
+    private static int lastItem;
     private final Listener listener;
     private final View anchor;
     private final List<AppAdapter.Entry> entries = new ArrayList<>();
@@ -72,8 +75,8 @@ final class SphereGrid extends View {
     private float progress = 1f, dirX, dirY;
     private ValueAnimator animator;
 
-    SphereGrid(Context context, String density, boolean light, boolean darkIcons, boolean reducedMotion,
-               Listener listener, View anchor) {
+    SphereGrid(Context context, String density, boolean light, boolean darkIcons, boolean namesOnFocus,
+               boolean reducedMotion, Listener listener, View anchor) {
         super(context);
         this.density = getResources().getDisplayMetrics().density;
         int k = "standard".equals(density) ? 1 : "dense".equals(density) ? 2 : 0;
@@ -87,6 +90,7 @@ final class SphereGrid extends View {
         rowGap = px(k == 2 ? 8 : 12);
         this.light = light;
         this.darkIcons = darkIcons && !light;
+        this.namesOnFocus = namesOnFocus;
         this.reducedMotion = reducedMotion;
         this.listener = listener;
         this.anchor = anchor;
@@ -313,6 +317,7 @@ final class SphereGrid extends View {
         }
         canvas.restore();
         boolean on = i == focus && hasFocus();
+        if (namesOnFocus && !on) return;
         label.setColor(light ? (on ? 0xFF000000 : 0xBF000000) : (on ? Color.WHITE : 0xD1FFFFFF));
         label.setShadowLayer(px(3), 0, px(1), light ? 0xB3FFFFFF : 0x8C000000);
         label.setFakeBoldText(on);
@@ -444,12 +449,12 @@ final class SphereGrid extends View {
     // ---- the sidebar ---------------------------------------------------------------------------
 
     /**
-     * Home's apps as spheres, with the sidebar at the left edge: a glass capsule of Apps, Sources and Wallpapers whose
+     * Home's apps as spheres, with the sidebar at the left edge: a glass capsule of Apps, Sources and Settings whose
      * names show while it has the focus. Its corners are concentric with the focused item's (item radius plus padding
      * plus edge), so open it is a rounded rectangle, closed a perfect capsule.
      */
     static SphereGrid attach(FrameLayout root, int index, int topDp, String density, boolean light, boolean darkIcons,
-                             boolean reducedMotion, Listener listener) {
+                             boolean namesOnFocus, boolean reducedMotion, Listener listener) {
         Context ctx = root.getContext();
         float dp = ctx.getResources().getDisplayMetrics().density;
         FrameLayout home = new FrameLayout(ctx);
@@ -459,7 +464,7 @@ final class SphereGrid extends View {
         root.addView(home, index, lp);
         View anchor = new View(ctx);
         home.addView(anchor, new FrameLayout.LayoutParams(Math.round(dp), Math.round(dp)));
-        SphereGrid grid = new SphereGrid(ctx, density, light, darkIcons, reducedMotion, listener, anchor);
+        SphereGrid grid = new SphereGrid(ctx, density, light, darkIcons, namesOnFocus, reducedMotion, listener, anchor);
         grid.setId(View.generateViewId());
         home.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -480,8 +485,9 @@ final class SphereGrid extends View {
         barLp.bottomMargin = Math.round(DOTS * dp);
         home.addView(bar, barLp);
 
-        String[] icons = {CcIcon.LAUNCHER, CcIcon.INPUT, CcIcon.PICTURE};
-        int[] names = {R.string.sidebar_apps, R.string.cc_inputs, R.string.sidebar_wallpapers};
+        // Settings has sliders: the gear at the top right is already Android's settings.
+        String[] icons = {CcIcon.LAUNCHER, CcIcon.INPUT, CcIcon.SLIDERS};
+        int[] names = {R.string.sidebar_apps, R.string.cc_inputs, R.string.sidebar_settings};
         TextView[] items = new TextView[3];
         View.OnFocusChangeListener open = (v, has) -> {
             boolean any = false;
@@ -528,6 +534,8 @@ final class SphereGrid extends View {
             t.setOnFocusChangeListener(open);
             final int which = i;
             t.setOnClickListener(v -> {
+                lastItem = which;
+                grid.setNextFocusLeftId(v.getId());
                 if (which == 0) grid.requestFocus();
                 else listener.onSidebar(which, v);
             });
@@ -538,7 +546,13 @@ final class SphereGrid extends View {
             bar.addView(t, p);
             items[i] = t;
         }
-        grid.setNextFocusLeftId(items[0].getId());
+        grid.bar = items;
+        grid.setNextFocusLeftId(items[lastItem].getId());
         return grid;
+    }
+
+    /** Back from what a sidebar item opened: the sidebar, open, on that item. */
+    void focusBar(int item) {
+        bar[item].requestFocus();
     }
 }

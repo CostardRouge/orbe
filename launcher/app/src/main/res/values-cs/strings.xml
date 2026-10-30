@@ -31,7 +31,6 @@
     <string name="rows_below_dock_label">Řádků pod dokem</string>
     <string name="dock_opacity_label">Krytí pruhu docku</string>
     <string name="wallpaper_label">Tapeta</string>
-    <string name="wallpaper_state">Tapeta: %1$s</string>
     <string name="wallpaper_none">Žádná</string>
     <string name="wallpaper_theme_default">Podle motivu</string>
     <string name="animations_state">Animace: %1$s</string>

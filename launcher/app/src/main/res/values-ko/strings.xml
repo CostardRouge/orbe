@@ -50,7 +50,6 @@
     <string name="rows_below_dock_label">독 아래 줄 수</string>
     <string name="dock_opacity_label">독 배경 불투명도</string>
     <string name="wallpaper_label">배경화면</string>
-    <string name="wallpaper_state">배경화면: %1$s</string>
     <string name="wallpaper_none">없음</string>
     <string name="wallpaper_theme_default">테마 기본값</string>
     <string name="animations_state">애니메이션: %1$s</string>

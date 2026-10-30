@@ -103,7 +103,6 @@
     <string name="dock_opacity_label">Opacidade da faixa do dock</string>
     <string name="rows_below_dock_label">Fileiras abaixo do dock</string>
     <string name="wallpaper_label">Papel de parede</string>
-    <string name="wallpaper_state">Papel de parede: %1$s</string>
     <string name="wallpaper_none">Nenhum</string>
     <string name="wallpaper_theme_default">Padrão do tema</string>
     <string name="animations_state">Animações: %1$s</string>

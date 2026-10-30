@@ -46,8 +46,10 @@ final class Config {
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
     static final String HOME_LAYOUT_KEY = "home_layout";
-    /** The Wallpaper page's style (WallpaperActivity): photo, color, gradient or animated; unset, the theme decides. */
+    /** Home settings' wallpaper style (HomeSheet): photo, color, gradient or animated; unset, the theme decides. */
     static final String BG_STYLE_KEY = "bg_style";
+    /** Home settings' sphere choices (HomeSheet), over the theme's sphere_density and dark_icons. */
+    static final String SPHERE_DENSITY_KEY = "sphere_density", DARK_ICONS_KEY = "dark_icons", SPHERE_NAMES_KEY = "sphere_names_focus";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -175,6 +177,8 @@ final class Config {
     String homeLayout = "grid";
     String sphereDensity = "airy";
     boolean darkIcons;
+    /** Home settings' App names: only the focused sphere's name, instead of every one. */
+    boolean sphereNamesOnFocus;
     /** The launcher is drawn light now (Appearance.light, when this config was loaded). */
     boolean light;
     /** Remote keycodes that open Settings through HomeKeyService (config.xml, settings_key_keycodes). */
@@ -757,8 +761,9 @@ final class Config {
             darkIcons = bool(json, "dark_icons", darkIcons);
         }
         config.homeLayout = choices.getString(HOME_LAYOUT_KEY, layout).trim();
-        config.sphereDensity = density.trim();
-        config.darkIcons = darkIcons;
+        config.sphereDensity = choices.getString(SPHERE_DENSITY_KEY, density).trim();
+        config.darkIcons = choices.getBoolean(DARK_ICONS_KEY, darkIcons);
+        config.sphereNamesOnFocus = choices.getBoolean(SPHERE_NAMES_KEY, false);
         return config;
     }
 
@@ -803,12 +808,12 @@ final class Config {
             SharedPreferences.Editor editor = choices.edit();
             if (!"absent".equals(token)) editor.remove("columns").remove("animations")
                     .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                    .remove(DOCK_OPACITY_KEY).remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY);
+                    .remove(DOCK_OPACITY_KEY).remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY).remove(SPHERE_DENSITY_KEY).remove(DARK_ICONS_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
+                    .remove(Appearance.KEY).remove(HOME_LAYOUT_KEY).remove(BG_STYLE_KEY).remove(SPHERE_DENSITY_KEY).remove(DARK_ICONS_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 
