@@ -52,6 +52,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.text.method.TransformationMethod;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -67,6 +68,7 @@ import android.view.animation.LayoutAnimationController;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextClock;
 import android.widget.RelativeLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
@@ -582,7 +584,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         lunarOffset = Lunar.offsetFor(cfg.lunarUtcOffset, Locale.getDefault());
         if (lunar) lunarDate.setVisibility(View.VISIBLE);
         greetingName = cfg.greetingName;
-        if (cfg.dateBelowClock) moveDateBelowClock();
+        boolean lineHeader = "line".equals(cfg.headerStyle);
+        if (cfg.dateBelowClock && !lineHeader) moveDateBelowClock();
         if (shamsi) {
             shamsiDate.setVisibility(View.VISIBLE);
             TextView date = findViewById(R.id.date);
@@ -895,6 +898,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             makeIconOnly((TextView) btnSettings);
         }
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
+        if (lineHeader) lineHeader();
         btnSettings.setOnLongClickListener(v -> {
             showSettingsMenu();
             return true;
@@ -2588,6 +2592,72 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         libraryFocusPending = false;
         hideGlass();
         hideHero();
+    }
+
+    /**
+     * header_style line: no greeting, the time and the date on one line with their baselines level, and the buttons
+     * centred on that line. The header then ends 69dp down, above the spheres' first row even when it is focused.
+     */
+    private void lineHeader() {
+        greeting.setVisibility(View.GONE);
+        findViewById(R.id.clockDivider).setVisibility(View.GONE);
+        TextView clock = findViewById(R.id.clock);
+        clock.setTextSize(22.5f);
+        clock.setTypeface(UiFont.get(this, R.string.font_semibold));
+        clock.setLetterSpacing(0f);
+        // Every text of the row on the clock's baseline: top gravity, the only one LinearLayout aligns baselines
+        // in, and the date column reports the date's baseline as its own.
+        TextView ampm = findViewById(R.id.ampm);
+        ampm.setTextSize(13.5f);
+        LinearLayout.LayoutParams ampmLp = (LinearLayout.LayoutParams) ampm.getLayoutParams();
+        ampmLp.gravity = Gravity.TOP;
+        ampmLp.bottomMargin = 0;
+        ampm.setLayoutParams(ampmLp);
+        TextClock date = findViewById(R.id.date);
+        LinearLayout column = (LinearLayout) date.getParent();
+        column.setBaselineAlignedChildIndex(column.indexOfChild(date));
+        LinearLayout.LayoutParams columnLp = (LinearLayout.LayoutParams) column.getLayoutParams();
+        columnLp.gravity = Gravity.TOP;
+        columnLp.bottomMargin = 0;
+        columnLp.leftMargin = Math.round(10 * density);
+        column.setLayoutParams(columnLp);
+        // "Friday 30 October", in the locale's order, on one line.
+        String pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM");
+        date.setFormat12Hour(pattern);
+        date.setFormat24Hour(pattern);
+        date.setSingleLine(true);
+        date.setTextSize(13.5f);
+        date.setLetterSpacing(0f);
+        date.setTransformationMethod(new FirstLetterUp());
+        // The clock's row centred in a button's height, the buttons level with it, a dp under the top padding.
+        LinearLayout block = (LinearLayout) clockBlock;
+        block.setGravity(Gravity.CENTER_VERTICAL);
+        block.setMinimumHeight(Math.round(42 * density));
+        RelativeLayout.LayoutParams blockLp = (RelativeLayout.LayoutParams) block.getLayoutParams();
+        blockLp.topMargin = Math.round(density);
+        block.setLayoutParams(blockLp);
+        LinearLayout topButtons = findViewById(R.id.topButtons);
+        RelativeLayout.LayoutParams buttonsLp = (RelativeLayout.LayoutParams) topButtons.getLayoutParams();
+        buttonsLp.removeRule(RelativeLayout.ALIGN_BOTTOM);
+        buttonsLp.addRule(RelativeLayout.ALIGN_TOP, R.id.leftBlock);
+        buttonsLp.bottomMargin = 0;
+        topButtons.setLayoutParams(buttonsLp);
+        topButtons.setGravity(Gravity.CENTER_VERTICAL);
+    }
+
+    /** The first letter in capitals, the rest as the locale writes it: "vendredi 30 octobre" reads "Vendredi 30 octobre". */
+    private static final class FirstLetterUp implements TransformationMethod {
+        @Override
+        public CharSequence getTransformation(CharSequence source, View view) {
+            if (source == null || source.length() == 0) return source;
+            String text = source.toString();
+            return text.substring(0, 1).toUpperCase(Locale.getDefault()) + text.substring(1);
+        }
+
+        @Override
+        public void onFocusChanged(View view, CharSequence sourceText, boolean focused, int direction,
+                                   Rect previouslyFocusedRect) {
+        }
     }
 
     /**

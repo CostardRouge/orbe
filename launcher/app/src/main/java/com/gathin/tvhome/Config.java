@@ -179,6 +179,8 @@ final class Config {
     boolean darkIcons;
     /** Home settings' App names: only the focused sphere's name, instead of every one. */
     boolean sphereNamesOnFocus;
+    /** header_style: classic (greeting, big clock, date) or line (time and date on one line, level with the buttons). */
+    String headerStyle = "classic";
     /** The launcher is drawn light now (Appearance.light, when this config was loaded). */
     boolean light;
     /** Remote keycodes that open Settings through HomeKeyService (config.xml, settings_key_keycodes). */
@@ -755,11 +757,14 @@ final class Config {
         String layout = res.getString(R.string.home_layout);
         String density = res.getString(R.string.sphere_density);
         boolean darkIcons = res.getBoolean(R.bool.dark_icons);
+        String headerStyle = res.getString(R.string.header_style);
         if (json != null) {
             layout = string(json, "home_layout", layout);
             density = string(json, "sphere_density", density);
             darkIcons = bool(json, "dark_icons", darkIcons);
+            headerStyle = string(json, "header_style", headerStyle);
         }
+        config.headerStyle = headerStyle.trim();
         config.homeLayout = choices.getString(HOME_LAYOUT_KEY, layout).trim();
         config.sphereDensity = choices.getString(SPHERE_DENSITY_KEY, density).trim();
         config.darkIcons = choices.getBoolean(DARK_ICONS_KEY, darkIcons);

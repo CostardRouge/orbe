@@ -191,6 +191,11 @@
     <string name="sphere_density" translatable="false">airy</string>
     <bool name="dark_icons">false</bool>
 
+    <!-- header_style: classic (the default: greeting, large clock, date beside it) or line, one quiet line with the
+         time and the date on the left, level with the round buttons on the right, and no greeting. Line keeps the
+         header above the spheres' first row. A theme can set it too. -->
+    <string name="header_style" translatable="false">classic</string>
+
     <!-- A force stop of the launcher (Settings, a cleaner app, am force-stop) takes HomeKeyService and InputKeyService
          off the enabled list. true: Home puts the helpers that were running back when it starts; one turned off in
          Settings stays off. Needs WRITE_SECURE_SETTINGS, which build-and-install grants with RESTORE_KEY_SERVICES=1
