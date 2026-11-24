@@ -34,9 +34,9 @@ import java.util.List;
 /**
  * home_layout spheres: Home's apps as round spheres in staggered rows, after visionOS's Home View. The grid's own
  * list (order, hidden apps, dock first) is reused; only the drawing and the D-pad change. Each sphere is the app's
- * adaptive icon (its background and foreground layers, so the foreground can slide a little toward the key that was
- * pressed), or its old icon or banner on a disc of its main colour. Discs are drawn once into small bitmaps; the shadow
- * and the gloss are one bitmap each, shared by every sphere.
+ * adaptive icon (its background and foreground layers, the glyph moved to the middle), or its old icon or banner on a
+ * disc of its main colour. Discs are drawn once into small bitmaps; the shadow and the gloss are one bitmap each,
+ * shared by every sphere.
  *
  * Left and Right follow a row, Up and Down go to the nearest sphere of the next row; Left at a row's start leaves for
  * the sidebar, Right at its end turns the page, Up from the first row reaches the top buttons. Hold OK for the app menu.
@@ -72,7 +72,7 @@ final class SphereGrid extends View {
     private final TextPaint label = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private Bitmap shadow, gloss;
     private int focus, previous = -1, page;
-    private float progress = 1f, dirX, dirY;
+    private float progress = 1f;
     private ValueAnimator animator;
 
     SphereGrid(Context context, String density, boolean light, boolean darkIcons, boolean namesOnFocus,
@@ -169,17 +169,17 @@ final class SphereGrid extends View {
         int r = rc[0], c = rc[1];
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (c > 0) return move(index(r, c - 1), -1, 0);
+                if (c > 0) return move(index(r, c - 1));
                 if (page > 0) {
                     page--;
-                    return move(index(r, rows[r] - 1), -1, 0);
+                    return move(index(r, rows[r] - 1));
                 }
                 return false;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (c < rowCount(r) - 1) return move(index(r, c + 1), 1, 0);
+                if (c < rowCount(r) - 1) return move(index(r, c + 1));
                 if ((page + 1) * perPage < entries.size()) {
                     page++;
-                    return move(Math.min(entries.size() - 1, index(Math.min(r, rows.length - 1), 0)), 1, 0);
+                    return move(Math.min(entries.size() - 1, index(Math.min(r, rows.length - 1), 0)));
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
@@ -192,7 +192,7 @@ final class SphereGrid extends View {
                 for (int i = 1; i < rowCount(to); i++) {
                     if (Math.abs(centerX(to, i) - x) < Math.abs(centerX(to, best) - x)) best = i;
                 }
-                return move(index(to, best), Math.signum(centerX(to, best) - x), to > r ? 1 : -1);
+                return move(index(to, best));
             }
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
@@ -227,12 +227,10 @@ final class SphereGrid extends View {
         anchor.setTranslationY(getTop() + centerY(rc[0]) + d / 2f);
     }
 
-    private boolean move(int to, float dx, float dy) {
+    private boolean move(int to) {
         if (to == focus || to < 0 || to >= entries.size()) return true;
         previous = focus;
         focus = to;
-        dirX = dx;
-        dirY = dy;
         if (animator != null) animator.cancel();
         if (reducedMotion) {
             progress = 1f;
@@ -302,8 +300,7 @@ final class SphereGrid extends View {
         paint.setAlpha(255);
         canvas.drawBitmap(b[0], cx - d / 2f, cy - d / 2f, paint);
         if (b[1] != null) {
-            canvas.drawBitmap(b[1], cx - d / 2f + px(3) * dirX * lift * (i == focus ? 1 : 0),
-                    cy - d / 2f + (px(3) * dirY - px(2)) * lift * (i == focus ? 1 : 0), paint);
+            canvas.drawBitmap(b[1], cx - d / 2f, cy - d / 2f, paint);
         }
         canvas.drawBitmap(gloss, cx - d / 2f, cy - d / 2f, paint);
         if (lift > 0.01f) {
@@ -353,8 +350,9 @@ final class SphereGrid extends View {
         if (icon instanceof AdaptiveIconDrawable) {
             AdaptiveIconDrawable adaptive = (AdaptiveIconDrawable) icon;
             Bitmap disc = darkIcons || adaptive.getBackground() == null ? plainDisc(0xFF2A2A2E)
-                    : masked(adaptive.getBackground(), -d / 4, d * 3 / 2);
-            Bitmap fg = adaptive.getForeground() == null ? null : masked(adaptive.getForeground(), -d / 4, d * 3 / 2);
+                    : masked(adaptive.getBackground(), -d / 4, d * 3 / 2, false);
+            Bitmap fg = adaptive.getForeground() == null ? null
+                    : masked(adaptive.getForeground(), -d / 4, d * 3 / 2, true);
             return new Bitmap[] {disc, fg};
         }
         Drawable art = icon != null ? icon : e.banner;
@@ -363,20 +361,19 @@ final class SphereGrid extends View {
         if (art == null) return new Bitmap[] {disc, null};
         if (icon != null && (color & 0xFF000000) == 0) {
             // A square icon painted edge to edge: it fills the sphere, cut round, instead of floating as a tile.
-            return new Bitmap[] {masked(icon, -d / 20, d * 11 / 10), null};
+            return new Bitmap[] {masked(icon, -d / 20, d * 11 / 10, false), null};
         }
-        Bitmap fg = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
         int w = art.getIntrinsicWidth(), h = art.getIntrinsicHeight();
+        Rect at;
         if (icon != null || w <= 0 || h <= 0) {
             int size = Math.round(d * 0.6f);
-            art.setBounds((d - size) / 2, (d - size) / 2, (d + size) / 2, (d + size) / 2);
+            at = new Rect((d - size) / 2, (d - size) / 2, (d + size) / 2, (d + size) / 2);
         } else {
             // A banner only: its width at 80% of the sphere, which keeps its corners inside the circle.
             int bw = Math.round(d * 0.8f), bh = Math.min(Math.round(bw * h / (float) w), Math.round(d * 0.45f));
-            art.setBounds((d - bw) / 2, (d - bh) / 2, (d + bw) / 2, (d + bh) / 2);
+            at = new Rect((d - bw) / 2, (d - bh) / 2, (d + bw) / 2, (d + bh) / 2);
         }
-        art.draw(new Canvas(fg));
-        return new Bitmap[] {disc, fg};
+        return new Bitmap[] {disc, centred(art, at)};
     }
 
     private Drawable appIcon(String pkg) {
@@ -388,19 +385,57 @@ final class SphereGrid extends View {
         }
     }
 
-    /** A drawable drawn at offset with size, then cut to the sphere's circle with smooth edges. */
-    private Bitmap masked(Drawable layer, int offset, int size) {
-        Bitmap square = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
-        Rect keep = new Rect(layer.getBounds());
-        layer.setBounds(offset, offset, offset + size, offset + size);
-        layer.draw(new Canvas(square));
-        layer.setBounds(keep);
+    /**
+     * A drawable drawn at offset with size, then cut to the sphere's circle with smooth edges. centre: what it
+     * draws is moved to the sphere's middle first, for foregrounds whose art sits off the middle of their layer.
+     */
+    private Bitmap masked(Drawable layer, int offset, int size, boolean centre) {
+        Rect at = new Rect(offset, offset, offset + size, offset + size);
+        Bitmap square = centre ? centred(layer, at) : drawn(layer, at);
         Bitmap round = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setShader(new BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         new Canvas(round).drawCircle(d / 2f, d / 2f, d / 2f, p);
         square.recycle();
         return round;
+    }
+
+    /** The drawable drawn at these bounds on a sphere-sized square; its own bounds are left as they were. */
+    private Bitmap drawn(Drawable art, Rect at) {
+        Bitmap square = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888);
+        Rect keep = new Rect(art.getBounds());
+        art.setBounds(at);
+        art.draw(new Canvas(square));
+        art.setBounds(keep);
+        return square;
+    }
+
+    /**
+     * Drawn at these bounds, then moved so the visible part of the art sits in the middle: many icons (Philips's
+     * among them) draw their glyph off the centre of their own canvas, and a sphere shows that at once. Art that
+     * fills the square, or sits within a pixel of the middle, stays where it is.
+     */
+    private Bitmap centred(Drawable art, Rect at) {
+        Bitmap square = drawn(art, at);
+        int[] px = new int[d * d];
+        square.getPixels(px, 0, d, 0, 0, d, d);
+        int left = d, top = d, right = -1, bottom = -1;
+        for (int y = 0; y < d; y++) {
+            for (int x = 0; x < d; x++) {
+                if (Color.alpha(px[y * d + x]) < 32) continue;
+                if (x < left) left = x;
+                if (x > right) right = x;
+                if (y < top) top = y;
+                if (y > bottom) bottom = y;
+            }
+        }
+        if (right < 0) return square;
+        int dx = Math.round((d - 1 - right - left) / 2f), dy = Math.round((d - 1 - bottom - top) / 2f);
+        if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) return square;
+        square.recycle();
+        Rect moved = new Rect(at);
+        moved.offset(dx, dy);
+        return drawn(art, moved);
     }
 
     /** A disc in this colour, a touch lighter at the top. */
