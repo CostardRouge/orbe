@@ -104,16 +104,20 @@ final class SphereGrid extends View {
         return Math.round(dp * density);
     }
 
-    /** The grid's apps (positions in the adapter), without its cards and empty dock slots. */
+    /**
+     * The grid's apps (positions in the adapter), without its empty dock slots. A module card stays: it stands in for
+     * its app's tile, so leaving it out would take the app off Home once its card was accepted.
+     */
     void setEntries(AppAdapter adapter) {
         String key = focus < entries.size() ? entries.get(focus).component.flattenToShortString() : null;
         entries.clear();
         positions.clear();
-        for (Bitmap[] b : layers) for (Bitmap bitmap : b) if (bitmap != null) bitmap.recycle();
+        // A sphere never drawn (another page) has no layers yet: an app installed meanwhile must not crash Home.
+        for (Bitmap[] b : layers) if (b != null) for (Bitmap bitmap : b) if (bitmap != null) bitmap.recycle();
         layers.clear();
         for (int i = 0; i < adapter.appCount(); i++) {
             AppAdapter.Entry e = adapter.entryAt(i);
-            if (e == null || e.kind == AppAdapter.Entry.CARD || e.kind == AppAdapter.Entry.EMPTY) continue;
+            if (e == null || e.kind == AppAdapter.Entry.EMPTY) continue;
             entries.add(e);
             positions.add(i);
             layers.add(null);
