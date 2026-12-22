@@ -20,3 +20,9 @@ Everything Orbe adds to cleanyourtv so far.
 - **A one-line header**: the time and the date, level with the buttons.
 - **House Air**, an add-on that shows the house's temperature, its CO₂ and the temperature outside.
 - **The `orbe` theme**, which turns all of this on.
+
+### Changed
+
+- **Up to date with cleanyourtv** as of 21 December 2026. Among what comes with it: Home no longer keeps its earlier
+  copies in memory after a settings change, Google TV's voice search results stay on screen, the sleep timer turns the
+  TV off even when its alarm comes late and gains a weekly schedule, and there are new themes, add-ons and languages.

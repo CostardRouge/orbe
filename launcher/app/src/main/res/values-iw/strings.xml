@@ -18,6 +18,9 @@
     <string name="good_night">לילה טוב</string>
     <string name="festival_dussehra_greeting">חג דוסרה שמח</string>
     <string name="festival_diwali_greeting">חג דיוואלי שמח</string>
+    <string name="festival_halloween_greeting">ליל כל הקדושים שמח</string>
+    <string name="festival_christmas_greeting">חג מולד שמח</string>
+    <string name="festival_new_year_greeting">שנה אזרחית טובה</string>
     <string name="ethernet">רשת קווית</string>
     <string name="offline">אין חיבור לרשת</string>
     <string name="not_available">לא זמין בטלוויזיה זו</string>
@@ -188,6 +191,9 @@
     <string name="cc_external">רמקול חיצוני</string>
     <string name="sidebar_settings">התאמה אישית</string>
     <string name="home_sheet_row">מסך הבית והטפט</string>
+    <string name="clock_format_system">מערכת</string>
+    <string name="clock_format_12">12 שעות</string>
+    <string name="clock_format_24">24 שעות</string>
     <string-array name="sheet_words">
         <item>מראה</item>
         <item>פריסה</item>

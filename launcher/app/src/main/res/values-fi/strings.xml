@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">Hyvää joulua</string>
+    <string name="festival_new_year_greeting">Hyvää uutta vuotta</string>
     <string name="app_name">Koti</string>
     <string name="inputs">Lähteet</string>
     <string name="wifi">Wi-Fi</string>
@@ -110,4 +112,7 @@
     <string name="race_finished">Ruutulippu</string>
     <string name="last_opened">Viimeksi avattu %1$s</string>
     <string name="game_live">Käynnissä nyt</string>
+    <string name="clock_format_system">Järjestelmä</string>
+    <string name="clock_format_12">12 tuntia</string>
+    <string name="clock_format_24">24 tuntia</string>
 </resources>

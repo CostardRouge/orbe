@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">Rojdestvo muborak</string>
+    <string name="festival_new_year_greeting">Yangi yil muborak</string>
     <string name="app_name">Bosh ekran</string>
     <string name="inputs">Manbalar</string>
     <string name="wifi">Wi-Fi</string>
@@ -109,4 +111,7 @@
     <string name="race_finished">Marra</string>
     <string name="last_opened">Oxirgi marta ochilgan: %1$s</string>
     <string name="game_live">Hozir jonli</string>
+    <string name="clock_format_system">Tizim</string>
+    <string name="clock_format_12">12 soatlik</string>
+    <string name="clock_format_24">24 soatlik</string>
 </resources>

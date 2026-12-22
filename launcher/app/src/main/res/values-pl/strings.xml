@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">Wesołych Świąt</string>
+    <string name="festival_new_year_greeting">Szczęśliwego Nowego Roku</string>
     <string name="app_name">Ekran główny</string>
     <string name="inputs">Wejścia</string>
     <string name="wifi">Wi-Fi</string>
@@ -96,4 +98,7 @@
     </plurals>
     <string name="greeting_with_name">%1$s, %2$s</string>
     <string name="game_live">Na żywo</string>
+    <string name="clock_format_system">Systemowy</string>
+    <string name="clock_format_12">12-godzinny</string>
+    <string name="clock_format_24">24-godzinny</string>
 </resources>

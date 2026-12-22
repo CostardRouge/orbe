@@ -33,8 +33,20 @@ git switch -c sync-upstream main
 git merge upstream/main
 ```
 
-Conflicts are most likely in `MainActivity.java`, `Config.java`, `config.xml` and the `strings.xml` files. Before
-merging the branch into `main`, run the checks below and look at Home on a real TV.
+Conflicts are most likely in `MainActivity.java`, `Config.java`, `config.xml` and the `strings.xml` files, and most of
+them only need both sides kept. Before merging the branch into `main`, run the checks below and look at Home on a real
+TV.
+
+Three things to keep in mind while resolving:
+
+- The root `README.md` and its translations are upstream's pages: take upstream's side. They count upstream's themes,
+  so `tests/test_readme_theme_count.py` leaves `themes/orbe/` out of the count.
+- Orbe's word lists (`wp_*` and `sheet_words`) stay at the end of each `strings.xml`:
+  `tests/test_string_format_arguments.py` does not see a string that comes right after a list.
+- Orbe dropped the strings `wallpaper_state` and `wallpaper_applied`, which Home settings replaced. A new upstream
+  translation that carries them makes lint fail: delete both there.
+
+Last update taken: upstream as of 21 December 2026 (`2e51b292`).
 
 ## Checks
 

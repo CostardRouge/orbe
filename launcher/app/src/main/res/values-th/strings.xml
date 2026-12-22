@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">สุขสันต์วันคริสต์มาส</string>
+    <string name="festival_new_year_greeting">สวัสดีปีใหม่</string>
     <string name="app_name">หน้าแรก</string>
     <string name="inputs">แหล่งสัญญาณ</string>
     <string name="wifi">Wi-Fi</string>
@@ -68,4 +70,7 @@
     </plurals>
     <string name="greeting_with_name">%1$s %2$s</string>
     <string name="game_live">กำลังถ่ายทอดสด</string>
+    <string name="clock_format_system">ระบบ</string>
+    <string name="clock_format_12">12 ชั่วโมง</string>
+    <string name="clock_format_24">24 ชั่วโมง</string>
 </resources>

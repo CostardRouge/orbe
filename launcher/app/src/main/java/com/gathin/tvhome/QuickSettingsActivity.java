@@ -117,7 +117,7 @@ public final class QuickSettingsActivity extends Activity {
         super.onCreate(state);
         density = getResources().getDisplayMetrics().density;
         audio = getSystemService(AudioManager.class);
-        connectivity = getSystemService(ConnectivityManager.class);
+        connectivity = getApplicationContext().getSystemService(ConnectivityManager.class);
         config = Config.load(this);
         light = config.light;
         sizes(config.controlCenterSize);
@@ -226,6 +226,7 @@ public final class QuickSettingsActivity extends Activity {
 
     /** Anything else taking the screen (Home, an app, a screensaver) closes the panel. */
     @Override
+    @SuppressWarnings("deprecation")
     protected void onPause() {
         super.onPause();
         if (!isFinishing()) {
@@ -410,7 +411,7 @@ public final class QuickSettingsActivity extends Activity {
 
     private View picture() {
         return round(CcIcon.PICTURE, getString(R.string.cc_picture), false, false, "picture",
-                v -> openAndClose(SystemSettings.intent(this, Settings.ACTION_DISPLAY_SETTINGS)));
+                v -> openAndClose(SystemSettings.displayIntent(this)));
     }
 
     private View tvSettings() {

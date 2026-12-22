@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">聖誕快樂</string>
+    <string name="festival_new_year_greeting">新年快樂</string>
     <string name="app_name">主畫面</string>
     <string name="inputs">輸入來源</string>
     <string name="wifi">Wi-Fi</string>
@@ -94,4 +96,7 @@
     </plurals>
     <string name="greeting_with_name">%1$s，%2$s</string>
     <string name="game_live">直播中</string>
+    <string name="clock_format_system">系統</string>
+    <string name="clock_format_12">12 小時制</string>
+    <string name="clock_format_24">24 小時制</string>
 </resources>

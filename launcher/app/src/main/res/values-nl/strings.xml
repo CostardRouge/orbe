@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">Vrolijk kerstfeest</string>
+    <string name="festival_new_year_greeting">Gelukkig nieuwjaar</string>
     <string name="app_name">Home</string>
     <string name="inputs">Ingangen</string>
     <string name="wifi">Wifi</string>
@@ -110,4 +112,7 @@
     <string name="race_finished">Geblokte vlag</string>
     <string name="last_opened">Laatst geopend %1$s</string>
     <string name="game_live">Nu live</string>
+    <string name="clock_format_system">Systeem</string>
+    <string name="clock_format_12">12-uurs</string>
+    <string name="clock_format_24">24-uurs</string>
 </resources>

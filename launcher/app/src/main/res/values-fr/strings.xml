@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="festival_christmas_greeting">Joyeux Noël</string>
+    <string name="festival_new_year_greeting">Bonne année</string>
     <string name="app_name">Accueil</string>
     <string name="inputs">Sources</string>
     <string name="wifi">Wi-Fi</string>
@@ -69,48 +71,6 @@
     <string name="wp_animation">Animation</string>
     <string name="wp_speed">Vitesse</string>
     <string name="wp_dim">Assombrir</string>
-    <string-array name="wp_styles">
-        <item>Photo</item>
-        <item>Couleur</item>
-        <item>Dégradé</item>
-        <item>Animé</item>
-    </string-array>
-    <string-array name="wp_palettes">
-        <item>Nuit</item>
-        <item>Lagon</item>
-        <item>Pêche</item>
-        <item>Menthe</item>
-        <item>Braise</item>
-        <item>Ardoise</item>
-        <item>Lilas</item>
-    </string-array>
-    <string-array name="wp_shapes">
-        <item>Linéaire</item>
-        <item>Radial</item>
-        <item>Conique</item>
-    </string-array>
-    <string-array name="wp_animations">
-        <item>Aurore</item>
-        <item>Respiration</item>
-        <item>Plasma</item>
-        <item>Particules</item>
-        <item>Points</item>
-        <item>Mosaïque</item>
-        <item>ASCII</item>
-    </string-array>
-    <string-array name="wp_speeds">
-        <item>Lente</item>
-        <item>Normale</item>
-        <item>Rapide</item>
-    </string-array>
-    <string-array name="wp_colours">
-        <item>Minuit</item>
-        <item>Graphite</item>
-        <item>Prune</item>
-        <item>Forêt</item>
-        <item>Océan</item>
-        <item>Sable</item>
-    </string-array>
     <string name="advanced_effects">Effets avancés</string>
     <string name="advanced_effects_state">Effets avancés : %1$s</string>
     <string name="open_on_start_label">Ouvrir au démarrage</string>
@@ -178,6 +138,51 @@
     <string name="wallpaper_label">Fond</string>
     <string name="wallpaper_none">Aucun</string>
     <string name="wallpaper_theme_default">Du thème</string>
+    <string name="clock_format_system">Système</string>
+    <string name="clock_format_12">12 heures</string>
+    <string name="clock_format_24">24 heures</string>
+    <string-array name="wp_styles">
+        <item>Photo</item>
+        <item>Couleur</item>
+        <item>Dégradé</item>
+        <item>Animé</item>
+    </string-array>
+    <string-array name="wp_palettes">
+        <item>Nuit</item>
+        <item>Lagon</item>
+        <item>Pêche</item>
+        <item>Menthe</item>
+        <item>Braise</item>
+        <item>Ardoise</item>
+        <item>Lilas</item>
+    </string-array>
+    <string-array name="wp_shapes">
+        <item>Linéaire</item>
+        <item>Radial</item>
+        <item>Conique</item>
+    </string-array>
+    <string-array name="wp_animations">
+        <item>Aurore</item>
+        <item>Respiration</item>
+        <item>Plasma</item>
+        <item>Particules</item>
+        <item>Points</item>
+        <item>Mosaïque</item>
+        <item>ASCII</item>
+    </string-array>
+    <string-array name="wp_speeds">
+        <item>Lente</item>
+        <item>Normale</item>
+        <item>Rapide</item>
+    </string-array>
+    <string-array name="wp_colours">
+        <item>Minuit</item>
+        <item>Graphite</item>
+        <item>Prune</item>
+        <item>Forêt</item>
+        <item>Océan</item>
+        <item>Sable</item>
+    </string-array>
     <string-array name="sheet_words">
         <item>Apparence</item>
         <item>Disposition</item>
