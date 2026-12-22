@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- One TLS connection to the MQTT broker set in the app, to read one topic. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- No backup: the settings hold the broker's password (encrypted, but still no business elsewhere). -->
+    <application
+        android:allowBackup="false"
+        android:banner="@drawable/banner"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- For the launcher only: the provider itself refuses any app not signed with this app's key. A
+             signature permission would depend on which of the two apps was installed first. -->
+        <provider
+            android:name=".AirProvider"
+            android:authorities="com.costardrouge.houseair"
+            android:exported="true" />
+    </application>
+</manifest>

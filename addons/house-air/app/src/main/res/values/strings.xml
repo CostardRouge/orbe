@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">House Air</string>
+    <string name="house">House</string>
+    <string name="house_detail">Average temperature and humidity, the worst room for CO₂ and fine particles</string>
+    <string name="outside">Outside</string>
+    <string name="settings">Settings</string>
+    <string name="settings_detail">The MQTT broker, the user and the password</string>
+    <string name="look_again">Look again</string>
+    <string name="look_again_detail">Asks the broker for the latest reading</string>
+    <string name="reading">Reading…</string>
+    <string name="measured_at">Measured at %1$s</string>
+    <string name="stale">Last reading at %1$s: too old, so Home does not show it</string>
+    <string name="silent">No recent measure</string>
+    <string name="not_set">No broker yet: fill in Settings.</string>
+    <string name="demo_on">Demo values, not your sensors</string>
+    <string name="error_refused">The broker refused the user or the password.</string>
+    <string name="error_not_allowed">The broker does not let this user read %1$s.</string>
+    <string name="error_tls">The broker\'s certificate is not valid for this address.</string>
+    <string name="error_unreachable">The broker does not answer. Check the address and the port.</string>
+    <string name="error_nothing">Connected, but nothing has been published on %1$s yet.</string>
+    <string name="error_payload">The message on %1$s is not one this app can read.</string>
+    <string name="field_host">Broker address</string>
+    <string name="field_port">Port (TLS)</string>
+    <string name="field_user">User</string>
+    <string name="field_password">Password</string>
+    <string name="password_kept">Saved. Type to replace it.</string>
+    <string name="demo">Show demo values</string>
+    <string name="save">Save and test</string>
+</resources>

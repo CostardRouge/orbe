@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A house with a breath of air through it, inside the adaptive icon's safe zone. Own art. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M34,53L54,35l20,18M39,50v23h30v-23" />
+    <path android:strokeColor="#7FD8A6" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M46,58c4,-4 6,4 10,0s4,-1 6,0M46,65c4,-4 6,4 10,0s4,-1 6,0" />
+</vector>

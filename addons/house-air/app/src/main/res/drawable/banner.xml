@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 16:9 banner: the icon's house and air. Own art. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#10201A" android:pathData="M0,0h320v180h-320z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M110,88L160,43l50,45M122,80v58h76v-58" />
+    <path android:strokeColor="#7FD8A6" android:strokeWidth="7" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M140,98c10,-10 15,10 25,0s10,-3 15,0M140,116c10,-10 15,10 25,0s10,-3 15,0" />
+</vector>

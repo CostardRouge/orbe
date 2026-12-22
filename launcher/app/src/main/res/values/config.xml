@@ -196,6 +196,12 @@
          header above the spheres' first row. A theme can set it too. -->
     <string name="header_style" translatable="false">classic</string>
 
+    <!-- The house's temperature and CO2 and the temperature outside, in the line header, left of the buttons. They come
+         from a companion app signed with the same key as this launcher: this is its provider's authority, for example
+         com.costardrouge.houseair, which also has to be named under <queries> in the manifest. Empty (the default)
+         shows nothing. CO2 turns amber from 1000 ppm; a reading over 30 minutes old is not shown. -->
+    <string name="house_air_provider" translatable="false"></string>
+
     <!-- A force stop of the launcher (Settings, a cleaner app, am force-stop) takes HomeKeyService and InputKeyService
          off the enabled list. true: Home puts the helpers that were running back when it starts; one turned off in
          Settings stays off. Needs WRITE_SECURE_SETTINGS, which build-and-install grants with RESTORE_KEY_SERVICES=1

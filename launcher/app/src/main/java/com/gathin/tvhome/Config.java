@@ -181,6 +181,8 @@ final class Config {
     boolean sphereNamesOnFocus;
     /** header_style: classic (greeting, big clock, date) or line (time and date on one line, level with the buttons). */
     String headerStyle = "classic";
+    /** house_air_provider: the companion app's provider the line header reads temperatures from, or empty for none. */
+    String houseAirProvider = "";
     /** The launcher is drawn light now (Appearance.light, when this config was loaded). */
     boolean light;
     /** Remote keycodes that open Settings through HomeKeyService (config.xml, settings_key_keycodes). */
@@ -758,13 +760,16 @@ final class Config {
         String density = res.getString(R.string.sphere_density);
         boolean darkIcons = res.getBoolean(R.bool.dark_icons);
         String headerStyle = res.getString(R.string.header_style);
+        String houseAirProvider = res.getString(R.string.house_air_provider);
         if (json != null) {
             layout = string(json, "home_layout", layout);
             density = string(json, "sphere_density", density);
             darkIcons = bool(json, "dark_icons", darkIcons);
             headerStyle = string(json, "header_style", headerStyle);
+            houseAirProvider = string(json, "house_air_provider", houseAirProvider);
         }
         config.headerStyle = headerStyle.trim();
+        config.houseAirProvider = houseAirProvider.trim();
         config.homeLayout = choices.getString(HOME_LAYOUT_KEY, layout).trim();
         config.sphereDensity = choices.getString(SPHERE_DENSITY_KEY, density).trim();
         config.darkIcons = choices.getBoolean(DARK_ICONS_KEY, darkIcons);

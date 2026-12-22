@@ -899,6 +899,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         }
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
         if (lineHeader) lineHeader();
+        if (lineHeader && !cfg.houseAirProvider.isEmpty()) addHouseAir(cfg.houseAirProvider);
         btnSettings.setOnLongClickListener(v -> {
             showSettingsMenu();
             return true;
@@ -1253,6 +1254,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         if (openLiveTvAfterBoot()) return;
         updateGreeting();
         updatePanel();
+        if (houseAir != null) houseAir.start();
         // The network and Inputs pills keep their state while Home is in the background, and callbacks update them
         // when the network or the inputs change, so this refresh only catches anything missed. Its binder calls
         // (about 7 ms on a TCL C755, most of it WifiManager.getConnectionInfo) would hold up the first frame back
@@ -1442,6 +1444,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
     protected void onPause() {
         super.onPause();
         resumed = false;
+        if (houseAir != null) houseAir.stop();
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
@@ -2643,6 +2646,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         buttonsLp.bottomMargin = 0;
         topButtons.setLayoutParams(buttonsLp);
         topButtons.setGravity(Gravity.CENTER_VERTICAL);
+    }
+
+    /** The temperatures left of the buttons, in the same 42 dp row; null without house_air_provider or the line header. */
+    private HouseAir houseAir;
+
+    private void addHouseAir(String authority) {
+        View buttons = findViewById(R.id.topButtons);
+        houseAir = new HouseAir(this, authority, (TextView) findViewById(R.id.date), light);
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.WRAP_CONTENT, Math.round(42 * density));
+        lp.addRule(RelativeLayout.ALIGN_TOP, R.id.leftBlock);
+        lp.addRule(RelativeLayout.LEFT_OF, R.id.topButtons);
+        lp.rightMargin = Math.round(16 * density);
+        ((ViewGroup) buttons.getParent()).addView(houseAir, lp);
     }
 
     /** The first letter in capitals, the rest as the locale writes it: "vendredi 30 octobre" reads "Vendredi 30 octobre". */

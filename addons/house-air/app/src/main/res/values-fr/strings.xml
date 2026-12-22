@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Air maison</string>
+    <string name="house">Maison</string>
+    <string name="house_detail">Moyenne pour la température et l\'humidité, pire pièce pour le CO₂ et les particules fines</string>
+    <string name="outside">Dehors</string>
+    <string name="settings">Réglages</string>
+    <string name="settings_detail">Le courtier MQTT, l\'utilisateur et le mot de passe</string>
+    <string name="look_again">Actualiser</string>
+    <string name="look_again_detail">Demande la dernière mesure au courtier</string>
+    <string name="reading">Lecture…</string>
+    <string name="measured_at">Mesuré à %1$s</string>
+    <string name="stale">Dernière mesure à %1$s : trop ancienne, l\'accueil ne l\'affiche pas</string>
+    <string name="silent">Pas de mesure récente</string>
+    <string name="not_set">Pas encore de courtier : remplis les réglages.</string>
+    <string name="demo_on">Valeurs de démonstration, pas tes capteurs</string>
+    <string name="error_refused">Le courtier refuse l\'utilisateur ou le mot de passe.</string>
+    <string name="error_not_allowed">Le courtier interdit à cet utilisateur de lire %1$s.</string>
+    <string name="error_tls">Le certificat du courtier n\'est pas valable pour cette adresse.</string>
+    <string name="error_unreachable">Le courtier ne répond pas. Vérifie l\'adresse et le port.</string>
+    <string name="error_nothing">Connecté, mais rien n\'a encore été publié sur %1$s.</string>
+    <string name="error_payload">Le message sur %1$s n\'est pas lisible par cette app.</string>
+    <string name="field_host">Adresse du courtier</string>
+    <string name="field_port">Port (TLS)</string>
+    <string name="field_user">Utilisateur</string>
+    <string name="field_password">Mot de passe</string>
+    <string name="password_kept">Enregistré. Écris pour le remplacer.</string>
+    <string name="demo">Afficher des valeurs de démonstration</string>
+    <string name="save">Enregistrer et tester</string>
+</resources>
