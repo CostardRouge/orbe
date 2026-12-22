@@ -59,3 +59,19 @@ fits the rules; keys from before the rule sit on its wanted list until a screens
 | `inputs_connected_only` | <img src="switches/inputs_connected_only.jpg" width="320" alt="inputs_connected_only on a TV"> |
 | `icon_tiles` | <img src="switches/icon_tiles.jpg" width="320" alt="icon_tiles: an app drawn from its icon in the grid on a TV"> |
 | `game_day` | <img src="switches/game_day.jpg" width="320" alt="game_day: Minnesota Vikings at Detroit Lions, Kickoff in 5d 13h, with four dots, under the clock on a TV"> |
+| `home_layout` | <img src="orbe/home.jpg" width="320" alt="home_layout spheres on a TV"> |
+| `sphere_density` | <img src="switches/sphere_density.jpg" width="320" alt="sphere_density standard on a TV"> |
+| `header_style` | <img src="orbe/home.jpg" width="320" alt="header_style line on a TV"> |
+| `house_air_provider` | <img src="orbe/home.jpg" width="320" alt="house_air_provider on a TV"> |
+| `control_center_size` | <img src="orbe/control-center.jpg" width="320" alt="control_center_size medium on a TV"> |
+| `appearance` | <img src="switches/appearance.jpg" width="320" alt="appearance light on a TV"> |
+| `background` | <img src="orbe/settings-background.jpg" width="320" alt="background on a TV"> |
+| `background_type` | <img src="orbe/settings-background.jpg" width="320" alt="background_type on a TV"> |
+| `background_shape` | <img src="orbe/settings-background.jpg" width="320" alt="background_shape on a TV"> |
+| `background_angle` | <img src="orbe/settings-background.jpg" width="320" alt="background_angle on a TV"> |
+| `background_origin` | <img src="orbe/settings-background.jpg" width="320" alt="background_origin on a TV"> |
+| `background_palette` | <img src="orbe/settings-background.jpg" width="320" alt="background_palette on a TV"> |
+| `background_dim` | <img src="orbe/settings-background.jpg" width="320" alt="background_dim on a TV"> |
+| `background_grain` | <img src="orbe/settings-background.jpg" width="320" alt="background_grain on a TV"> |
+| `background_animation` | <img src="orbe/aurora-night.jpg" width="320" alt="background_animation aurora on a TV"> |
+| `background_speed` | <img src="orbe/aurora-night.jpg" width="320" alt="background_speed on a TV"> |

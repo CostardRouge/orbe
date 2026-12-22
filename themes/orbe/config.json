@@ -1,0 +1,18 @@
+{
+  "home_layout": "spheres",
+  "sphere_density": "airy",
+  "header_style": "line",
+  "appearance": "dark",
+  "settings_key_panel": true,
+  "control_center_size": "medium",
+  "house_air_provider": "com.costardrouge.houseair",
+  "background_color": "#000000",
+  "background": {
+    "type": "gradient",
+    "shape": "conic",
+    "origin": "top-left",
+    "angle": 45,
+    "palette": "mint",
+    "dim": 20
+  }
+}
