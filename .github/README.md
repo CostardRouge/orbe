@@ -75,7 +75,7 @@ tested, and not yet running in my house.*
 - **Nothing is irreversible.** No root, nothing flashed. The manufacturer's apps are disabled, never uninstalled, and one
   script puts everything back.
 - **A fork, not a rewrite.** Each addition is a setting that is off by default, and one theme turns them all on. Upstream's
-  improvements keep coming in, and [this page](../docs/orbe/UPSTREAM.md) says how.
+  improvements can be merged in, and [this page](../docs/orbe/UPSTREAM.md) says how.
 - **Judged from the sofa.** A screen is finished when it works with a remote, from three metres away, on the real TV.
 
 I design and test it; the code is written with [Claude Code](https://claude.com/claude-code).

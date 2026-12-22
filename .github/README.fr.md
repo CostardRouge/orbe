@@ -76,7 +76,7 @@ capteurs est écrite et testée, mais ne tourne pas encore chez moi.*
 - **Rien d'irréversible.** Pas de root, rien de flashé. Les applis du constructeur sont désactivées, jamais désinstallées,
   et un script remet tout en place.
 - **Un fork, pas une réécriture.** Chaque ajout est un réglage éteint par défaut, et un seul thème les allume tous. Les
-  progrès du projet d'origine continuent d'arriver : [cette page](../docs/orbe/UPSTREAM.md) (en anglais) dit comment.
+  progrès du projet d'origine peuvent y être fusionnés : [cette page](../docs/orbe/UPSTREAM.md) (en anglais) dit comment.
 - **Jugé depuis le canapé.** Un écran est fini quand il marche à la télécommande, à trois mètres, sur la vraie télé.
 
 Je conçois et je teste ; le code est écrit avec [Claude Code](https://claude.com/claude-code).
