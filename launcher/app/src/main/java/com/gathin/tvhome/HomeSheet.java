@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -39,6 +40,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -47,18 +49,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Home settings, after Apple TV's and visionOS's (the design's variant B): Home steps back to the left, smaller and
  * still running, as the preview (MainActivity scales it), over the same wallpaper blurred and veiled, and this glass
  * sheet comes in from the right. A title, three tabs (Wallpaper, Spheres, Appearance), then rows that show every
  * choice: cards with a picture, swatches, segments, chips, a button. The focus is the choice: Left and Right apply
- * each one at once, Up and Down change rows (the tabs are the first), OK only runs an action, Back closes and keeps
- * everything. Sizes are the design's, in 1280-wide units, so the sheet looks the same on every screen.
+ * each one at once, Up and Down change rows (the tabs are the first), OK only runs an action (a button, a hidden app
+ * to bring back), Back closes and keeps everything. Sizes are the design's, in 1280-wide units, so the sheet looks the same on every screen.
  */
 final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener {
     /** What Home redraws after a choice (MainActivity.onSheetChanged); NOTHING when it follows the choice itself. */
-    static final int NOTHING = -1, BACKDROP = 0, SPHERES = 1, REBUILD = 2;
+    static final int NOTHING = -1, BACKDROP = 0, SPHERES = 1, REBUILD = 2, TILES = 3;
     static final String[] DENSITIES = {"airy", "standard", "dense"};
     /** Home's place while the sheet is open, in the design's 1280 × 720 units: scaled, moved, its corners. */
     static final float HOME_SCALE = 0.5375f, HOME_X = 36, HOME_Y = 168, HOME_RADIUS = 64;
@@ -68,7 +71,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
     private static final String[] SWITCHES = {"sun", Appearance.SCHEDULE};
     // What a row sets; INDEX saves the choice's index under the row's key.
     private static final int INDEX = 0, TAB = 1, STYLE = 2, PHOTO = 3, RESET = 4, LAYOUT = 5, DENSITY = 6, ICONS = 7,
-            NAMES = 8, MODE = 9, SWITCH = 10;
+            NAMES = 8, MODE = 9, SWITCH = 10, HIDDEN = 11;
     // How a row shows its choices.
     private static final int TABS = 0, CARDS = 1, SWATCHES = 2, SEGMENTS = 3, CHIPS = 4, BUTTON = 5;
     // R.array.sheet_words, one array for every label only this sheet uses.
@@ -134,6 +137,8 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
     private final List<Row> rows = new ArrayList<>();
     private final List<File> images = new ArrayList<>();
     private final Map<File, Bitmap> thumbs = new HashMap<>();
+    /** The hidden apps' packages, as their row lists them. */
+    private String[] hidden;
     private int tab, at;
 
     HomeSheet(MainActivity host, boolean light, boolean reducedMotion) {
@@ -326,6 +331,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
                 add(new Row(NAMES, SEGMENTS, null, words[W_NAMES], Arrays.copyOfRange(words, W_ALWAYS, W_ALWAYS + 2),
                         config.sphereNamesOnFocus ? 1 : 0));
             }
+            hiddenApps(config);
         } else {
             String mode = Appearance.chosenMode(getContext(), config.appearanceMode);
             Row r = new Row(MODE, CARDS, null, words[W_APPEARANCE], new String[] {s(R.string.appearance_auto_label),
@@ -344,6 +350,36 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
             }
         }
         focus(Math.max(0, Math.min(focusRow, rows.size() - 1)));
+    }
+
+    /** The apps the owner hid from Home that are still installed, by name; no row when there are none. */
+    private void hiddenApps(Config config) {
+        PackageManager pm = getContext().getPackageManager();
+        Map<String, String> found = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (String pkg : LibraryApps.loadRemoved(getContext())) {
+            try {
+                String own = config.appLabels.get(pkg);
+                String label = Cards.cleanLabel(own != null ? own
+                        : String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))), pkg);
+                // Two apps of one name: the second also carries its package, so neither is lost.
+                found.put(found.containsKey(label) ? label + " · " + pkg : label, pkg);
+            } catch (PackageManager.NameNotFoundException e) {
+                // Uninstalled since: nothing to bring back.
+            }
+        }
+        if (found.isEmpty()) return;
+        hidden = found.values().toArray(new String[0]);
+        Row r = new Row(HIDDEN, CHIPS, null, s(R.string.sheet_hidden), found.keySet().toArray(new String[0]), 0);
+        r.pictures = new Drawable[hidden.length];
+        for (int k = 0; k < hidden.length; k++) {
+            try {
+                r.pictures[k] = pm.getApplicationIcon(hidden[k]).mutate();
+            } catch (PackageManager.NameNotFoundException e) {
+                r.pictures[k] = flat(line);
+            }
+        }
+        r.note = s(R.string.sheet_hidden_note);
+        add(r);
     }
 
     private static String hhmm(int minutes) {
@@ -438,6 +474,14 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
             case NAMES:
                 e.putBoolean(r.kind == ICONS ? Config.DARK_ICONS_KEY : Config.SPHERE_NAMES_KEY, i == 1);
                 what = SPHERES;
+                break;
+            case HIDDEN:
+                if (!LibraryApps.save(getContext(), hidden[i], true)) {
+                    Toast.makeText(getContext(), R.string.library_save_failed, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                what = TILES;
+                again = true;
                 break;
             case MODE:
                 // Home follows Appearance.KEY by itself (MainActivity's appearanceWatch), rebuilding when light flips.
@@ -657,7 +701,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
 
     private void mark(Row r) {
         for (int k = 0; k < r.items.length; k++) {
-            boolean chosen = r.look != BUTTON && k == r.chosen;
+            boolean chosen = r.look != BUTTON && r.kind != HIDDEN && k == r.chosen;
             r.items[k].setSelected(chosen);
             if (r.labels[k] != null && r.look != BUTTON) r.labels[k].setTypeface(chosen ? semibold : medium);
             if (r.checks != null) r.checks[k].setVisibility(chosen ? VISIBLE : GONE);
@@ -665,7 +709,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
         // The value beside the title, when the choices don't all carry their name.
         if (r.value != null) {
             boolean named = r.look == SWATCHES || r.look == SEGMENTS || r.look == CHIPS || r.kind == DENSITY;
-            r.value.setText(named ? r.names[r.chosen] : "");
+            r.value.setText(named && r.kind != HIDDEN ? r.names[r.chosen] : "");
         }
     }
 
@@ -717,7 +761,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
                     r.chosen = to;
                     mark(r);
                     r.items[to].requestFocus();
-                    apply(r, to);
+                    if (r.kind != HIDDEN) apply(r, to);
                 }
                 return true;
             }
@@ -730,7 +774,7 @@ final class HomeSheet extends FrameLayout implements View.OnFocusChangeListener 
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                if (!down && r.kind == RESET) apply(r, 0);
+                if (!down && (r.kind == RESET || r.kind == HIDDEN)) apply(r, r.chosen);
                 return true;
             default:
                 return super.dispatchKeyEvent(event);

@@ -91,6 +91,12 @@
     <string name="dock_edit_pick_place">Choisissez l\'emplacement du dock pour cette appli et appuyez sur OK. Retour pour annuler.</string>
     <string name="reorder">Réorganiser les applis</string>
     <string name="tile_move">Déplacer</string>
+    <string name="sphere_first">Mettre en premier</string>
+    <string name="sphere_hide">Masquer</string>
+    <string name="sphere_hidden">%s est masquée. Pour la retrouver : Réglages de l’accueil, Sphères.</string>
+    <string name="sphere_move_hint">Flèches : déplacer · OK : poser · Retour : annuler</string>
+    <string name="sheet_hidden">Applis masquées</string>
+    <string name="sheet_hidden_note">OK remet l’appli sur l’accueil.</string>
     <string name="reorder_hint">OK prend une appli, les flèches la déplacent, Retour la pose. Retour à nouveau pour terminer.</string>
     <string name="reorder_not_saved">Impossible d\'enregistrer le nouvel ordre</string>
     <string name="app_library">Bibliothèque d’applications</string>

@@ -19,6 +19,8 @@ Everything Orbe adds to cleanyourtv so far.
 - **Light and dark appearance**, chosen by hand, by sunrise and sunset, or by set times.
 - **A one-line header**: the time and the date, level with the buttons.
 - **House Air**, an add-on that shows the house's temperature, its CO₂ and the temperature outside.
+- **Arranging the spheres**: hold OK on an app to move it anywhere, across pages too, to put it first, or to hide it.
+  Hidden apps stay installed, and Home settings bring them back.
 - **The `orbe` theme**, which turns all of this on.
 - **A [showcase](https://costardrouge.github.io/orbe/)** in English and French, where the palettes, the animations and the
   light and dark looks can be tried in a browser.

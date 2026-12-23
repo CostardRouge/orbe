@@ -23,6 +23,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -39,12 +40,16 @@ import java.util.List;
  * shared by every sphere.
  *
  * Left and Right follow a row, Up and Down go to the nearest sphere of the next row; Left at a row's start leaves for
- * the sidebar, Right at its end turns the page, Up from the first row reaches the top buttons. Hold OK for the app menu.
+ * the sidebar, Right at its end turns the page, Up from the first row reaches the top buttons. Hold OK for the app menu,
+ * whose Move picks the sphere up: the same keys then carry it, past the page's edge too, while the others make room;
+ * OK puts it down and Back takes it back to where it was.
  */
 final class SphereGrid extends View {
     interface Listener {
         void onSphereOpen(int position);
         void onSphereLongPress(int position, View anchor);
+        /** The owner moved a sphere: every movable app's key in the new order. */
+        void onSpheresMoved(List<String> keys);
         /** The sidebar: 0 apps, 1 sources, 2 Home settings. */
         void onSidebar(int item, View anchor);
     }
@@ -55,6 +60,8 @@ final class SphereGrid extends View {
     private static final int[] GAP = {47, 38, 30};
     /** Room for the page dots at the bottom; the spheres and the sidebar centre on what is left above. */
     private static final int DOTS = 28;
+    /** Room above the first row for a sphere that rises, focused or carried; the spheres don't centre on it. */
+    private static final int HEAD = 16;
 
     private final float density;
     private final int[] rows;
@@ -65,6 +72,7 @@ final class SphereGrid extends View {
     private static int lastItem;
     private final Listener listener;
     private final View anchor;
+    private final String hint;
     private final List<AppAdapter.Entry> entries = new ArrayList<>();
     private final List<Integer> positions = new ArrayList<>();
     private final List<Bitmap[]> layers = new ArrayList<>();
@@ -74,6 +82,12 @@ final class SphereGrid extends View {
     private int focus, previous = -1, page;
     private float progress = 1f;
     private ValueAnimator animator;
+    /** The focused sphere is being carried (Move in its menu), from this index; -1 when none is. */
+    private int carriedFrom = -1;
+    /** Where each sphere glides from while others make room: its distance from its place, times slide (1 to 0). */
+    private float[] slideX = new float[0], slideY = new float[0];
+    private float slide;
+    private ValueAnimator slider;
 
     SphereGrid(Context context, String density, boolean light, boolean darkIcons, boolean namesOnFocus,
                boolean reducedMotion, Listener listener, View anchor) {
@@ -94,6 +108,7 @@ final class SphereGrid extends View {
         this.reducedMotion = reducedMotion;
         this.listener = listener;
         this.anchor = anchor;
+        hint = context.getString(R.string.sphere_move_hint);
         setFocusable(true);
         label.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, k == 2 ? 10 : 11, getResources().getDisplayMetrics()));
         label.setTypeface(UiFont.get(context, R.string.font_medium));
@@ -109,7 +124,10 @@ final class SphereGrid extends View {
      * its app's tile, so leaving it out would take the app off Home once its card was accepted.
      */
     void setEntries(AppAdapter adapter) {
-        String key = focus < entries.size() ? entries.get(focus).component.flattenToShortString() : null;
+        String key = focus < entries.size() ? key(focus) : null;
+        int slot = focus;
+        carriedFrom = -1;
+        stopSlide();
         entries.clear();
         positions.clear();
         // A sphere never drawn (another page) has no layers yet: an app installed meanwhile must not crash Home.
@@ -122,34 +140,65 @@ final class SphereGrid extends View {
             positions.add(i);
             layers.add(null);
         }
-        focus = 0;
-        for (int i = 0; key != null && i < entries.size(); i++) {
-            if (key.equals(entries.get(i).component.flattenToShortString())) focus = i;
-        }
+        // Its app is gone (hidden, uninstalled): the focus stays in the same place, on the app that took it.
+        focus = Math.max(0, Math.min(slot, entries.size() - 1));
+        for (int i = 0; key != null && i < entries.size(); i++) if (key.equals(key(i))) focus = i;
         page = focus / perPage;
         previous = -1;
         invalidate();
     }
 
+    private String key(int index) {
+        return entries.get(index).component.flattenToShortString();
+    }
+
+    int diameter() {
+        return d;
+    }
+
     // ---- layout --------------------------------------------------------------------------------
+
+    static final int LEFT = 0, UP = 1, RIGHT = 2, DOWN = 3;
+
+    /**
+     * Where an arrow leads from a sphere, on pages of staggered rows centred on each other: the index there, the
+     * same one when there is nothing further that way, or -1 to leave the spheres (Left at the first page's edge,
+     * Up from the first row). Left and Right turn the page at a row's ends and stay on the row.
+     */
+    static int next(int[] rows, int count, int from, int direction) {
+        int perPage = 0;
+        for (int n : rows) perPage += n;
+        int page = from / perPage, c = from % perPage, r = 0;
+        while (r < rows.length - 1 && c >= rows[r]) c -= rows[r++];
+        int start = from - c;
+        switch (direction) {
+            case LEFT:
+                if (c > 0) return from - 1;
+                return page == 0 ? -1 : start - perPage + rows[r] - 1;
+            case RIGHT:
+                if (c < rows[r] - 1 && from + 1 < count) return from + 1;
+                return (page + 1) * perPage < count ? Math.min(count - 1, start + perPage) : from;
+            default:
+                int to = r + (direction == DOWN ? 1 : -1);
+                if (to < 0) return -1;
+                if (to >= rows.length) return from;
+                int first = direction == DOWN ? start + rows[r] : start - rows[to];
+                int there = Math.min(rows[to], count - first);
+                if (there <= 0) return from;
+                // Twice the distance from the middle, in spheres: whole numbers, and the first of two equals wins.
+                int x = 2 * c - (rows[r] - 1), best = 0;
+                for (int i = 1; i < there; i++) {
+                    if (Math.abs(2 * i - (rows[to] - 1) - x) < Math.abs(2 * best - (rows[to] - 1) - x)) best = i;
+                }
+                return first + best;
+        }
+    }
 
     /** Row and column of an index on its page. */
     private int[] cell(int index) {
         int i = index % perPage, r = 0;
         while (r < rows.length - 1 && i >= rows[r]) i -= rows[r++];
         return new int[] {r, i};
-    }
-
-    private int index(int row, int col) {
-        int i = page * perPage;
-        for (int r = 0; r < row; r++) i += rows[r];
-        return i + col;
-    }
-
-    /** How many spheres the row has on the current page (the last page may stop short). */
-    private int rowCount(int row) {
-        int start = index(row, 0);
-        return Math.max(0, Math.min(rows[row], entries.size() - start));
     }
 
     private float centerX(int row, int col) {
@@ -160,7 +209,7 @@ final class SphereGrid extends View {
 
     private float centerY(int row) {
         float block = rows.length * (d + labelRoom) + (rows.length - 1) * rowGap;
-        float top = (getHeight() - DOTS * density - block) / 2f;
+        float top = (HEAD * density + getHeight() - DOTS * density - block) / 2f;
         return top + row * (d + labelRoom + rowGap) + d / 2f;
     }
 
@@ -169,37 +218,22 @@ final class SphereGrid extends View {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (entries.isEmpty()) return super.onKeyDown(keyCode, event);
-        int[] rc = cell(focus);
-        int r = rc[0], c = rc[1];
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (c > 0) return move(index(r, c - 1));
-                if (page > 0) {
-                    page--;
-                    return move(index(r, rows[r] - 1));
-                }
-                return false;
+                return arrow(LEFT);
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (c < rowCount(r) - 1) return move(index(r, c + 1));
-                if ((page + 1) * perPage < entries.size()) {
-                    page++;
-                    return move(Math.min(entries.size() - 1, index(Math.min(r, rows.length - 1), 0)));
-                }
-                return true;
+                return arrow(RIGHT);
             case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_DOWN: {
-                int to = r + (keyCode == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
-                if (to < 0) return false;
-                if (to >= rows.length || rowCount(to) == 0) return true;
-                float x = centerX(r, c);
-                int best = 0;
-                for (int i = 1; i < rowCount(to); i++) {
-                    if (Math.abs(centerX(to, i) - x) < Math.abs(centerX(to, best) - x)) best = i;
-                }
-                return move(index(to, best));
-            }
+                return arrow(UP);
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                return arrow(DOWN);
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
+                event.startTracking();
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_ESCAPE:
+                if (!carrying()) return super.onKeyDown(keyCode, event);
                 event.startTracking();
                 return true;
             default:
@@ -207,9 +241,21 @@ final class SphereGrid extends View {
         }
     }
 
+    private boolean arrow(int direction) {
+        int to = next(rows, carrying() ? movable() : entries.size(), focus, direction);
+        if (carrying()) {
+            // Nothing to leave for with a sphere in hand.
+            if (to >= 0 && to != focus) shift(focus, to);
+            return true;
+        }
+        return to >= 0 && move(to);
+    }
+
     @Override
     public boolean onKeyLongPress(int keyCode, KeyEvent event) {
         if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER) return false;
+        // Held or not, OK puts the carried sphere down when it is let go.
+        if (carrying() || entries.isEmpty()) return false;
         placeAnchor();
         listener.onSphereLongPress(positions.get(focus), anchor);
         return true;
@@ -218,7 +264,17 @@ final class SphereGrid extends View {
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) && !entries.isEmpty()) {
-            if (event.isTracking() && !event.isCanceled()) listener.onSphereOpen(positions.get(focus));
+            if (!event.isTracking() || event.isCanceled()) return true;
+            if (carrying()) putDown();
+            else listener.onSphereOpen(positions.get(focus));
+            return true;
+        }
+        if ((keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) && carrying()) {
+            if (!event.isTracking() || event.isCanceled()) return true;
+            int from = carriedFrom;
+            carriedFrom = -1;
+            if (from != focus) shift(focus, from);
+            invalidate();
             return true;
         }
         return super.onKeyUp(keyCode, event);
@@ -235,6 +291,7 @@ final class SphereGrid extends View {
         if (to == focus || to < 0 || to >= entries.size()) return true;
         previous = focus;
         focus = to;
+        page = to / perPage;
         if (animator != null) animator.cancel();
         if (reducedMotion) {
             progress = 1f;
@@ -251,9 +308,121 @@ final class SphereGrid extends View {
         return true;
     }
 
+    // ---- moving a sphere -----------------------------------------------------------------------
+
+    boolean carrying() {
+        return carriedFrom >= 0;
+    }
+
+    /** Spheres that can move: all but the "Default home" tile, which always stays last. */
+    private int movable() {
+        int n = entries.size();
+        return n > 0 && entries.get(n - 1).kind == AppAdapter.Entry.HOME_SETTINGS ? n - 1 : n;
+    }
+
+    /** Whether the sphere under the focus has somewhere to go. */
+    boolean canMove() {
+        return focus < movable() && movable() > 1;
+    }
+
+    boolean isFirst() {
+        return focus == 0;
+    }
+
+    /** Move in the menu: the focused sphere is picked up, and the arrows carry it. */
+    void pickUp() {
+        if (!canMove()) return;
+        carriedFrom = focus;
+        previous = -1;
+        if (animator != null) animator.cancel();
+        progress = 1f;
+        requestFocus();
+        invalidate();
+    }
+
+    /** The carried sphere stays where it is now; the new order is handed over when it changed. */
+    void putDown() {
+        if (!carrying()) return;
+        boolean moved = carriedFrom != focus;
+        carriedFrom = -1;
+        invalidate();
+        if (moved) listener.onSpheresMoved(keys());
+    }
+
+    /** The focused sphere becomes the first page's first one. */
+    void moveToFirst() {
+        if (!canMove() || focus == 0) return;
+        shift(focus, 0);
+        listener.onSpheresMoved(keys());
+    }
+
+    private List<String> keys() {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < movable(); i++) if (!keys.contains(key(i))) keys.add(key(i));
+        return keys;
+    }
+
+    /** The grid's list now has this order too: where each sphere's app is in it. */
+    void follow(AppAdapter adapter) {
+        for (int i = 0; i < entries.size(); i++) positions.set(i, adapter.positionOf(key(i)));
+    }
+
+    /** Takes one sphere to another place, with the focus; those in between make room and glide to their new place. */
+    private void shift(int from, int to) {
+        int n = entries.size(), shown = page;
+        float[] x = new float[n], y = new float[n];
+        for (int i = 0; i < n; i++) {
+            int[] rc = cell(i);
+            x[i] = centerX(rc[0], rc[1]) + offset(slideX, i);
+            y[i] = centerY(rc[0]) + offset(slideY, i);
+        }
+        entries.add(to, entries.remove(from));
+        positions.add(to, positions.remove(from));
+        layers.add(to, layers.remove(from));
+        previous = -1;
+        focus = to;
+        page = to / perPage;
+        stopSlide();
+        if (reducedMotion) {
+            invalidate();
+            return;
+        }
+        slideX = new float[n];
+        slideY = new float[n];
+        for (int i = page * perPage; i < Math.min(n, (page + 1) * perPage); i++) {
+            int old = i == to ? from : from < to && i >= from && i < to ? i + 1 : from > to && i > to && i <= from ? i - 1 : i;
+            int[] rc = cell(i);
+            if (page == shown && old / perPage == page) {
+                slideX[i] = x[old] - centerX(rc[0], rc[1]);
+                slideY[i] = y[old] - centerY(rc[0]);
+            } else if (i == to) {
+                // It comes in from the side of the page it left.
+                slideX[i] = (from < to ? -1 : 1) * (d + gap) / 2f;
+            }
+        }
+        slide = 1f;
+        slider = ValueAnimator.ofFloat(1f, 0f).setDuration(240);
+        slider.setInterpolator(new DecelerateInterpolator(1.8f));
+        slider.addUpdateListener(a -> {
+            slide = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        slider.start();
+    }
+
+    private float offset(float[] from, int i) {
+        return i < from.length ? from[i] * slide : 0f;
+    }
+
+    private void stopSlide() {
+        if (slider != null) slider.cancel();
+        slide = 0f;
+    }
+
     @Override
     protected void onFocusChanged(boolean gained, int direction, Rect previouslyFocused) {
         super.onFocusChanged(gained, direction, previouslyFocused);
+        if (!gained) putDown();
         invalidate();
     }
 
@@ -276,7 +445,7 @@ final class SphereGrid extends View {
         if (pages > 1) {
             float y = getHeight() - px(14), w = px(7), on = px(18), space = px(9);
             float total = (pages - 1) * (w + space) + on;
-            float x = (getWidth() - total) / 2f;
+            float x = (getWidth() - total - (carrying() ? px(16) + label.measureText(hint) : 0)) / 2f;
             paint.setShader(null);
             for (int p = 0; p < pages; p++) {
                 paint.setColor(p == page ? (light ? Appearance.INK : Color.WHITE) : (light ? 0x40000000 : 0x66FFFFFF));
@@ -284,24 +453,39 @@ final class SphereGrid extends View {
                 canvas.drawRoundRect(x, y - w / 2, x + wide, y + w / 2, w / 2, w / 2, paint);
                 x += wide + space;
             }
+            if (carrying()) drawHint(canvas, x - space + px(16) + label.measureText(hint) / 2f);
+        } else if (carrying()) {
+            drawHint(canvas, getWidth() / 2f);
         }
+    }
+
+    /** The keys while a sphere is carried, on the page dots' line. */
+    private void drawHint(Canvas canvas, float cx) {
+        label.setFakeBoldText(false);
+        label.setColor(light ? 0xD9000000 : 0xE6FFFFFF);
+        label.setShadowLayer(px(3), 0, px(1), light ? 0xB3FFFFFF : 0x8C000000);
+        canvas.drawText(hint, cx, getHeight() - px(14) - (label.ascent() + label.descent()) / 2f, label);
     }
 
     /** One sphere; lift is its focus, 0 at rest to 1 focused (beyond 1 while the overshoot plays). */
     private void drawSphere(Canvas canvas, int i, float lift) {
         int[] rc = cell(i);
-        float cx = centerX(rc[0], rc[1]), cy = centerY(rc[0]) - px(5) * lift;
-        float s = 1f + 0.14f * lift;
+        // Carried, a sphere rises higher and the others step back, so the eye follows the one that moves.
+        boolean carried = carrying() && i == focus;
+        float dim = carrying() && !carried ? 0.55f : 1f;
+        float dx = offset(slideX, i), dy = offset(slideY, i);
+        float cx = centerX(rc[0], rc[1]) + dx, cy = centerY(rc[0]) + dy - px(carried ? 9 : 5) * lift;
+        float s = 1f + (carried ? 0.22f : 0.14f) * lift;
         Bitmap[] b = layers.get(i);
         if (b == null) layers.set(i, b = makeLayers(entries.get(i)));
         canvas.save();
         canvas.scale(s, s, cx, cy);
         paint.setShader(null);
         paint.setColor(Color.WHITE);
-        paint.setAlpha(Math.round(255 * Math.min(1f, 0.7f + 0.3f * lift)));
+        paint.setAlpha(Math.round(255 * dim * Math.min(1f, 0.7f + 0.3f * lift)));
         float pad = (shadow.getWidth() - d) / 2f;
         canvas.drawBitmap(shadow, cx - d / 2f - pad, cy - d / 2f - pad + px(4) + px(4) * lift, paint);
-        paint.setAlpha(255);
+        paint.setAlpha(Math.round(255 * dim));
         canvas.drawBitmap(b[0], cx - d / 2f, cy - d / 2f, paint);
         if (b[1] != null) {
             canvas.drawBitmap(b[1], cx - d / 2f, cy - d / 2f, paint);
@@ -311,7 +495,7 @@ final class SphereGrid extends View {
             // Focus: a soft halo around the sphere.
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(px(2.5f));
-            paint.setColor(light ? 0xB3FFFFFF : 0x29FFFFFF);
+            paint.setColor(carried ? (light ? Appearance.INK : Color.WHITE) : light ? 0xB3FFFFFF : 0x29FFFFFF);
             paint.setAlpha(Math.round(Math.min(1f, lift) * Color.alpha(paint.getColor())));
             canvas.drawCircle(cx, cy, d / 2f + px(2.5f), paint);
             paint.setStyle(Paint.Style.FILL);
@@ -321,9 +505,11 @@ final class SphereGrid extends View {
         if (namesOnFocus && !on) return;
         label.setColor(light ? (on ? 0xFF000000 : 0xBF000000) : (on ? Color.WHITE : 0xD1FFFFFF));
         label.setShadowLayer(px(3), 0, px(1), light ? 0xB3FFFFFF : 0x8C000000);
+        if (dim < 1f) label.setAlpha(Math.round(label.getAlpha() * dim));
         label.setFakeBoldText(on);
         CharSequence text = TextUtils.ellipsize(entries.get(i).label, label, d + gap * 0.8f, TextUtils.TruncateAt.END);
-        canvas.drawText(text, 0, text.length(), cx, centerY(rc[0]) + d / 2f + px(10) * (1 + 0.14f * lift) + label.getTextSize(), label);
+        canvas.drawText(text, 0, text.length(), cx,
+                centerY(rc[0]) + dy + d / 2f + px(10) * (1 + 0.14f * lift) + label.getTextSize(), label);
     }
 
     /** The shadow under every sphere and the gloss over it: a highlight from the top and a fine bright rim. */
@@ -499,7 +685,7 @@ final class SphereGrid extends View {
         FrameLayout home = new FrameLayout(ctx);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT);
-        lp.topMargin = Math.round(topDp * dp);
+        lp.topMargin = Math.round((topDp - HEAD) * dp);
         root.addView(home, index, lp);
         View anchor = new View(ctx);
         home.addView(anchor, new FrameLayout.LayoutParams(Math.round(dp), Math.round(dp)));
@@ -522,6 +708,7 @@ final class SphereGrid extends View {
         barLp.setMarginStart(Math.round(16 * dp));
         // Level with the middle of the spheres, which centre above the page dots.
         barLp.bottomMargin = Math.round(DOTS * dp);
+        barLp.topMargin = Math.round(HEAD / 2f * dp);
         home.addView(bar, barLp);
 
         // Settings has sliders: the gear at the top right is already Android's settings.

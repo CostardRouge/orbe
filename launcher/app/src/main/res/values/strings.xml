@@ -120,6 +120,16 @@
     <string name="dock_edit_pick_place">Choose the dock place for this app and press OK. Back to cancel.</string>
     <string name="reorder">Reorder apps</string>
     <string name="tile_move">Move</string>
+    <!-- The spheres' menu (hold OK), beside tile_move: put this app first; take it off Home, still installed. -->
+    <string name="sphere_first">Move to first place</string>
+    <string name="sphere_hide">Hide</string>
+    <!-- %s is an app's name. -->
+    <string name="sphere_hidden">%s is hidden. To bring it back: Home settings, Spheres.</string>
+    <!-- On the last line of Home while a sphere is carried; keep it short. -->
+    <string name="sphere_move_hint">Arrows: move · OK: place · Back: cancel</string>
+    <!-- Home settings, Spheres: the apps hidden with sphere_hide. -->
+    <string name="sheet_hidden">Hidden apps</string>
+    <string name="sheet_hidden_note">OK puts the app back on Home.</string>
     <string name="reorder_hint">OK picks up an app, arrows move it, Back places it. Back again to finish.</string>
     <string name="reorder_not_saved">Couldn\'t save the new order</string>
     <string name="app_library">App library</string>

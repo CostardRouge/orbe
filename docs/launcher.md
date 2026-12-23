@@ -75,6 +75,12 @@ app library) and **App info** where the firmware has that page. Add to dock asks
 swaps the app into it; Replace asks for the app instead, and the two swap places. Back goes a step back,
 and from the first step it leaves the menu. An empty dock place has no menu.
 
+**On the spheres** (`home_layout` `spheres`) the menu is **Move**, **Move to first place**, **Hide** and
+**App info**. Move picks the sphere up: the arrows carry it while the others make room, past a row's end it
+goes on to the next page, OK places it and Back takes it back to where it was. The order is saved in the same
+file as the grid's, so both layouts share it, and new apps follow at the end. Hide takes the app off Home
+without uninstalling it; Home settings, Spheres tab, list the hidden apps, and OK on one brings it back.
+
 **Edit dock** (the Settings menu row, with `dock_row`) starts the same mode from the other end: focus begins
 on the dock, OK on a place dims the other places, and focus moves on to the grid, where OK on any tile swaps
 that app into the chosen place and ends the mode. Arrows move focus as usual, and an app under OK is never

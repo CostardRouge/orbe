@@ -639,6 +639,19 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return keys;
     }
 
+    /** Puts the tiles with these keys first, in this order (the spheres' Move); the others follow as they were. */
+    void arrange(List<String> keys) {
+        List<Entry> next = new ArrayList<>();
+        for (String key : keys) {
+            int at = positionOf(key);
+            if (at >= 0) next.add(items.remove(at));
+        }
+        next.addAll(items);
+        items.clear();
+        items.addAll(next);
+        notifyDataSetChanged();
+    }
+
     /** Moves one tile; the others shift by one. Stable ids keep the moved tile's view (and its focus). */
     void move(int from, int to) {
         if (from == to || from < 0 || to < 0 || from >= movableCount() || to >= movableCount()) return;

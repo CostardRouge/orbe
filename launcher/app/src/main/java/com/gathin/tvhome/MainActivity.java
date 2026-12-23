@@ -1191,6 +1191,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             return;
         }
         if (what == HomeSheet.NOTHING) return;
+        if (what == HomeSheet.TILES) {
+            reloadTiles();
+            return;
+        }
         Config cfg = Config.load(this);
         if (what == HomeSheet.SPHERES) {
             if (spheres == null) return;
@@ -1515,6 +1519,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
      */
     private void reloadTiles() {
         if (reordering) endReorder();   // an app installed or removed while reordering: keep the order so far
+        if (spheres != null) spheres.putDown();
         // Read these before reload(): rebinding can move focus to the first tile and overwrite them.
         final String returnKey = lastFocusedKey;
         final int returnSlot = lastFocused;
@@ -1582,6 +1587,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
+        if (spheres != null) spheres.putDown();
         wallpaperPlayer.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
@@ -4295,6 +4301,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         onTileLongPress(position, anchor);
     }
 
+    /** Saved like the grid's own order, so the two layouts share it; dock_apps says again what the dock holds. */
+    @Override
+    public void onSpheresMoved(List<String> keys) {
+        Order order = new Order(Order.dockKey(dockApps), keys);
+        if (Order.save(Order.file(this), order)) {
+            adapter.setSavedOrder(Order.ranks(order, dockApps), Order.docked(order, dockApps));
+        } else {
+            Toast.makeText(this, R.string.reorder_not_saved, Toast.LENGTH_SHORT).show();
+        }
+        adapter.arrange(keys);
+        spheres.follow(adapter);
+    }
+
+    /** Hide in a sphere's menu: off Home, still installed; Home settings bring it back. */
+    private void hideFromSpheres(String pkg, String label) {
+        if (!LibraryApps.save(this, pkg, false)) {
+            Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        reloadApps(false);
+        Toast.makeText(this, getString(R.string.sphere_hidden, label), Toast.LENGTH_LONG).show();
+    }
+
     @Override
     public void onSidebar(int item, View anchor) {
         if (item == 1) {
@@ -4322,7 +4351,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        // The spheres have no dock and no carrying of tiles: their menu keeps the rest.
+        // The spheres have no dock: they move, come first or hide, on their own page.
         if (spheres == null && dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
             addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
@@ -4336,7 +4365,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
             pickUp(at);
             Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
         });
-        if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
+        if (spheres != null) {
+            if (spheres.canMove()) addSettingsMenuRow(rows, popup, R.string.tile_move, spheres::pickUp);
+            if (spheres.canMove() && !spheres.isFirst()) {
+                addSettingsMenuRow(rows, popup, R.string.sphere_first, spheres::moveToFirst);
+            }
+            String label = adapter.labelAt(position);
+            addSettingsMenuRow(rows, popup, R.string.sphere_hide, () -> hideFromSpheres(pkg, label));
+        } else if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
             else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
         });
@@ -4349,7 +4385,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener, S
         int[] at = new int[2];
         card.getLocationInWindow(at);
         int gap = (int) (10 * density), height = panel.getMeasuredHeight();
-        if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
+        if (spheres != null) {
+            // Beside its sphere, which stays in sight, on the side that has room.
+            int side = (int) (18 * density), edge = (int) (24 * density), wide = popup.getWidth(), d = spheres.diameter();
+            int x = at[0] + d + side + wide + edge <= root.getWidth() ? at[0] + d + side : at[0] - side - wide;
+            int y = Math.max(edge, Math.min(at[1] - d / 2 - height / 2, root.getHeight() - edge - height));
+            panel.setAlpha(0f);
+            popup.showAtLocation(root, Gravity.NO_GRAVITY, x, y);
+            panel.animate().alpha(1f).setDuration(160).start();
+        } else if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
             dropIn(popup, panel, card, Gravity.START);
         } else {
             panel.setAlpha(0f);

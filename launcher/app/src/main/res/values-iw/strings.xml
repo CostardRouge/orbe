@@ -99,6 +99,12 @@
     <string name="dock_edit_pick_place">בחרו מקום בשורת המועדפים לאפליקציה הזו ולחצו אישור. חזרה לביטול.</string>
     <string name="reorder">סידור אפליקציות</string>
     <string name="tile_move">העברה</string>
+    <string name="sphere_first">העברה למקום הראשון</string>
+    <string name="sphere_hide">הסתרה</string>
+    <string name="sphere_hidden">האפליקציה %s הוסתרה. להחזרה: הגדרות מסך הבית, כדורים.</string>
+    <string name="sphere_move_hint">חצים: הזזה · אישור: הנחה · חזרה: ביטול</string>
+    <string name="sheet_hidden">אפליקציות מוסתרות</string>
+    <string name="sheet_hidden_note">אישור מחזיר את האפליקציה למסך הבית.</string>
     <string name="reorder_hint">אישור מרים אפליקציה, החצים מזיזים אותה, חזרה מניחה אותה. חזרה שוב לסיום.</string>
     <string name="reorder_not_saved">לא ניתן לשמור את הסדר החדש</string>
     <string name="app_library">ספריית אפליקציות</string>
