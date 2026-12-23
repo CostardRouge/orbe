@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="{{lang}}" data-look="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="alternate" hreflang="en" href="{{site}}">
+<link rel="alternate" hreflang="fr" href="{{site}}fr/">
+<link rel="alternate" hreflang="x-default" href="{{site}}">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a1210">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbe">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{site}}og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Orbe">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}icon.svg" type="image/svg+xml">
+<link rel="preload" href="{{root}}fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}site.css">
+<script type="module" src="{{root}}site.js"></script>
+<script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<div class="glow" aria-hidden="true"><canvas id="glow" width="96" height="54"></canvas></div>
+
+<header class="top">
+  <a class="brand" href="#main"><img src="{{root}}icon.svg" width="34" height="34" alt=""><b>Orbe</b></a>
+  <nav aria-label="{{nav}}">
+    <a class="wide" href="#install">{{navInstall}}</a>
+    <a class="wide" href="https://github.com/CostardRouge/orbe">{{source}}</a>
+    <a class="pill" href="{{otherHref}}" hreflang="{{other}}" lang="{{other}}">{{otherLang}}</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1>{{heroTitle}}</h1>
+    <p class="lead">{{heroBody}}</p>
+    <div class="try">
+      <div class="home" id="home" role="img" aria-label="{{homeAlt}}">
+        <canvas id="backdrop" width="1280" height="720"></canvas>
+        <div class="line">
+          <b id="clock">23:18</b><span id="date">{{date}}</span>
+          <span class="house"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-5a3 3 0 0 0-6 0v5H4z"/></svg>{{inside}}&ensp;820 ppm</span>
+          <span><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1 0 7z"/></svg>12°</span>
+          <i><svg viewBox="0 0 24 24"><path d="M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0"/></svg></i>
+          <i><svg class="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="8.4" stroke-dasharray="3.3 3.3"/></svg></i>
+        </div>
+        <div class="bar"><i class="here"><svg viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M4 9V6h16v12H4v-3M3 12h9M9 9l3 3-3 3"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></i></div>
+        <div class="rows" id="spheres">{{spheres}}</div>
+        <div class="dots"><i></i><i></i></div>
+      </div>
+      <form class="sheet" id="sheet" hidden>
+        <h2>{{sheetTitle}}</h2>
+        <fieldset class="swatches"><legend>{{palette}}</legend><output id="palette-name"></output><div>{{palettes}}</div></fieldset>
+        <fieldset class="chips"><legend>{{background}}</legend><div>{{animations}}</div></fieldset>
+        <fieldset class="segments"><legend>{{darken}}</legend><div>{{dims}}</div></fieldset>
+        <fieldset class="segments"><legend>{{appearance}}</legend><div>{{looks}}</div></fieldset>
+      </form>
+    </div>
+    <p class="note">{{heroNote}}</p>
+  </section>
+
+  <section class="screens">
+    <div class="text">
+      <h2>{{centerTitle}}</h2>
+      <p>{{centerBody}}</p>
+    </div>
+    <img src="{{root}}screens/control-center.jpg" width="1280" height="720" alt="{{centerAlt}}" loading="lazy">
+    <figure><img src="{{root}}screens/settings-background.jpg" width="1280" height="720" alt="{{settingsAlt}}" loading="lazy"><figcaption>{{settingsCaption}}</figcaption></figure>
+    <figure><img src="{{root}}screens/sidebar.jpg" width="1280" height="720" alt="{{sidebarAlt}}" loading="lazy"><figcaption>{{sidebarCaption}}</figcaption></figure>
+  </section>
+
+  <section class="air" id="air" data-fine="{{airFine}}" data-stale="{{airStale}}">
+    <h2>{{airTitle}}</h2>
+    <p class="reading"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-5a3 3 0 0 0-6 0v5H4z"/></svg>{{inside}}</span> <span class="ppm"><b id="ppm">820</b> ppm</span></p>
+    <input type="range" id="co2" min="420" max="1600" step="10" value="820" aria-label="{{airLabel}}" hidden>
+    <p class="verdict" id="verdict" aria-live="polite">{{airFine}}</p>
+    <p class="lead">{{airBody}}</p>
+  </section>
+
+  <section class="trust">
+    <h2>{{trustTitle}}</h2>
+    <p class="lead">{{trustBody}}</p>
+    <dl>
+      <div><dt>{{trust1}}</dt><dd>{{trust1Body}}</dd></div>
+      <div><dt>{{trust2}}</dt><dd>{{trust2Body}}</dd></div>
+      <div><dt>{{trust3}}</dt><dd>{{trust3Body}}</dd></div>
+    </dl>
+  </section>
+
+  <section id="install">
+    <h2>{{installTitle}}</h2>
+    <p class="lead">{{installBody}}</p>
+    <ol>
+      <li><div><h3>{{step1}}</h3><p>{{step1Body}}</p></div><pre tabindex="0"><code>git clone https://github.com/CostardRouge/orbe
+cd orbe
+python3 -m venv tools/venv
+tools/venv/bin/pip install -r tools/requirements.txt</code></pre></li>
+      <li><div><h3>{{step2}}</h3><p>{{step2Body}}</p></div><pre tabindex="0"><code>TV_HOST=192.168.1.50 HOME_KEY_SERVICE=1 launcher/build-and-install.sh</code></pre></li>
+      <li><div><h3>{{step3}}</h3><p>{{step3Body}}</p></div><pre tabindex="0"><code>TV_HOST=192.168.1.50 tools/theme.sh themes/orbe</code></pre></li>
+    </ol>
+    <p class="actions"><a class="btn" href="{{readmeHref}}">{{readme}}</a> <a class="btn quiet" href="https://github.com/CostardRouge/orbe/blob/main/docs/restore.md">{{restore}}</a></p>
+  </section>
+
+  <section class="credit">
+    <h2>{{creditTitle}}</h2>
+    <p class="lead">{{creditBody}}</p>
+    <p class="lead">{{familyBody}}</p>
+  </section>
+</main>
+
+<footer>
+  <h2>{{legalTitle}}</h2>
+  <dl>
+    <div><dt>{{legalPublisher}}</dt><dd>{{legalPublisherBody}}</dd></div>
+    <div><dt>{{legalHost}}</dt><dd>{{legalHostBody}}</dd></div>
+    <div><dt>{{legalYou}}</dt><dd>{{legalYouBody}}</dd></div>
+    <div><dt>{{legalLicence}}</dt><dd>{{legalLicenceBody}}</dd></div>
+  </dl>
+</footer>
+</body>
+</html>

@@ -10,6 +10,7 @@ and stays as upstream wrote it, so that taking its updates stays easy.
 | `.github/README.md`, `.github/README.fr.md` | The front page. GitHub shows this one before the root `README.md`, which stays upstream's. |
 | `CHANGELOG.md` | What Orbe adds, version by version. |
 | `docs/orbe/` | This page, the screenshots and `social-preview.jpg`, the picture for GitHub's Settings > Social preview. |
+| `showcase/`, `.github/workflows/pages.yml` | The [showcase](https://costardrouge.github.io/orbe/), in English and French, built by `node showcase/build.mjs` (`--serve` to look at it) and published on GitHub Pages. `backdrop.js` follows `Backdrop.java`: change both together. |
 | `themes/orbe/` | The theme that turns Orbe's look on. |
 | `addons/house-air/` | The House Air add-on. |
 | `launcher/` | Upstream's launcher, plus `SphereGrid`, `HomeSheet`, `Backdrop`, `Appearance`, `CcIcon` and `HouseAir`, and a rewritten `QuickSettingsActivity`. |

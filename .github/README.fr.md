@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://costardrouge.github.io/orbe/fr/"><b>L'essayer dans le navigateur</b></a> ·
   <a href="#ce-que-ça-fait">Ce que ça fait</a> ·
   <a href="#ma-façon-de-faire">Ma façon de faire</a> ·
   <a href="#installer">Installer</a> ·
